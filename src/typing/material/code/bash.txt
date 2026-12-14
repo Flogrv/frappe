@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+for file in *.txt; do
+    echo "$file: $(wc -l < "$file") lines"
+done
+
+if [[ -z "${1:-}" ]]; then
+    echo "usage: $0 <name>" >&2
+    exit 1
+fi
+
+greet() {
+    local name="$1"
+    printf 'Hello, %s!\n' "$name"
+}
+
+while read -r line; do
+    [[ $line == \#* ]] && continue
+    echo "${line,,}"
+done < config.txt
+
+case "$1" in
+    start) run ;;
+    stop) pkill server ;;
+    *) echo "unknown: $1" ;;
+esac
+
+grep -rn "TODO" src/ | sort | uniq -c | head -20
+
+count=0
+until ping -c 1 example.com &> /dev/null; do
+    ((count += 1))
+    sleep 2
+done
+
+files=(*.md)
+echo "${#files[@]} files, first: ${files[0]}"
+
+tar -czf "backup-$(date +%F).tar.gz" ~/notes || exit 1
+
+find . -name '*.log' -mtime +7 -print
+
+export PATH="$HOME/.local/bin:$PATH"
+alias ll='ls -lah'
+
+awk -F, '{ total += $3 } END { print total }' sales.csv
+
+if [ $((10 % 3)) -eq 1 ] && [ "$a" != "$b" ]; then
+    echo "done"
+fi

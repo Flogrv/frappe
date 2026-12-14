@@ -1,0 +1,29 @@
+name: A language, layout or theme
+description: Ask for one, or say you are adding one.
+labels: [material, good first issue]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options: [Programming language, Language, Keyboard layout, Theme, Switch sound]
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Which one?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For a theme, paste its five colors. For a language or layout, anything we should know.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Are you adding it?
+      description: The recipes are in CONTRIBUTING.md.
+      options:
+        - label: Yes, I'll send a pull request

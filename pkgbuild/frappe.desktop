@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Frappe
+Comment=Learn to touch-type, calmly
+Comment[fr]=Apprendre à taper au clavier, en douceur
+Keywords=typing;keyboard;touch;clavier;dactylo;frappe;
+Exec=frappe
+Icon=frappe
+Terminal=false
+Categories=Education;
+StartupWMClass=frappe

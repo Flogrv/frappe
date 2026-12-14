@@ -1,0 +1,92 @@
+[
+  {
+    "id": "qwerty", "name": "QWERTY", "iso": false, "language": null,
+    "rows": [
+      ["`1234567890-=", "~!@#$%^&*()_+", "", ""],
+      ["qwertyuiop[]\\", "QWERTYUIOP{}|", "", ""],
+      ["asdfghjkl;'", "ASDFGHJKL:\"", "", ""],
+      ["zxcvbnm,./", "ZXCVBNM<>?", "", ""]
+    ]
+  },
+  {
+    "id": "azerty", "name": "AZERTY", "iso": true, "language": "fr",
+    "rows": [
+      ["²&é\"'(-è_çà)=", " 1234567890°+", "  ~#{[|`\\^@]}", " ¡ £$     °¿ "],
+      ["azertyuiop\u0302$", "AZERTYUIOP\u0308£", "æ«€       \u0308 ", " <          "],
+      ["qsdfghjklmù*", "QSDFGHJKLM%µ", "@ß        \u0302\u0300", "       &    "],
+      ["<wxcvbn,;:!", ">WXCVBN?./§", "| »    \u0301   ", "  >        "]
+    ]
+  },
+  {
+    "id": "qwertz", "name": "QWERTZ", "iso": true, "language": "de",
+    "rows": [
+      ["\u03021234567890ß\u0301", "°!\"§$%&/()=?\u0300", "       {[]}\\\u0327", " ¡ £      °¿ "],
+      ["qwertzuiopü+", "QWERTZUIOPÜ*", "@ €       \u0308~", " §€         "],
+      ["asdfghjklöä#", "ASDFGHJKLÖÄ'", "æ         \u0302 ", "       &    "],
+      ["<yxcvbnm,.-", ">YXCVBNM;:_", "|»«        ", ""]
+    ]
+  },
+  {
+    "id": "qwerty-uk", "name": "QWERTY UK", "iso": true, "language": null,
+    "rows": [
+      ["`1234567890-=", "¬!\"£$%^&*()_+", "|   €  {[]}\\\u0327", "|¡ £      °¿ "],
+      ["qwertyuiop[]", "QWERTYUIOP{}", "@ e       \u0308\u0303", " §E         "],
+      ["asdfghjkl;'#", "ASDFGHJKL:@~", "æß       \u0301\u0302\u0300", "       &    "],
+      ["\\zxcvbnm,./", "|ZXCVBNM<>?", "|«»        ", " <>        "]
+    ]
+  },
+  {
+    "id": "qwerty-es", "name": "QWERTY ES", "iso": true, "language": "es",
+    "rows": [
+      ["º1234567890'¡", "ª!\"·$%&/()=?¿", "\\|@#~  {[]}\\\u0327", "\\¡ £$     °¿ "],
+      ["qwertyuiop\u0300+", "QWERTYUIOP\u0302*", "@ €       []", " §          "],
+      ["asdfghjklñ\u0301ç", "ASDFGHJKLÑ\u0308Ç", "æß       \u0303{}", "       &    "],
+      ["<zxcvbnm,.-", ">ZXCVBNM;:_", "|«»        ", " <>        "]
+    ]
+  },
+  {
+    "id": "qwerty-it", "name": "QWERTY IT", "iso": true, "language": "it",
+    "rows": [
+      ["\\1234567890'ì", "|!\"£$%&/()=?^", "       {[]}`~", " ¡ \u0303       ¿\u0302"],
+      ["qwertyuiopè+", "QWERTYUIOPé*", "@ €       []", " §        {}"],
+      ["asdfghjklòàù", "ASDFGHJKLç°§", "æß       @#\u0300", "       & \u0327  "],
+      ["<zxcvbnm,.-", ">ZXCVBNM;:_", "««»   ñ \u0301  ", "»<>      \u0308 "]
+    ]
+  },
+  {
+    "id": "qwerty-pt", "name": "QWERTY PT", "iso": true, "language": "pt",
+    "rows": [
+      ["\\1234567890'«", "|!\"#$%&/()=?»", "  @£§  {[]}\\\u0327", " ¡ £$     °¿ "],
+      ["qwertyuiop+\u0301", "QWERTYUIOP*\u0300", "@ €       \u0308\u0303", " §          "],
+      ["asdfghjklçº\u0303", "ASDFGHJKLÇª\u0302", "æß       \u0301\u0302\u0300", "       &    "],
+      ["<zxcvbnm,.-", ">ZXCVBNM;:_", "\\«»        ", "\\<>        "]
+    ]
+  },
+  {
+    "id": "dvorak", "name": "Dvorak", "iso": false, "language": null,
+    "rows": [
+      ["`1234567890[]", "~!@#$%^&*(){}", "", ""],
+      ["',.pyfgcrl/=\\", "\"<>PYFGCRL?+|", "", ""],
+      ["aoeuidhtns-", "AOEUIDHTNS_", "", ""],
+      [";qjkxbmwvz", ":QJKXBMWVZ", "", ""]
+    ]
+  },
+  {
+    "id": "colemak", "name": "Colemak", "iso": false, "language": null,
+    "rows": [
+      ["`1234567890-=", "~!@#$%^&*()_+", "\u0303¡   €       ", "~   £        "],
+      ["qwfpgjluy;[]\\", "QWFPGJLUY:{}|", "äåã    úüö«»~", "    ~       ~"],
+      ["arstdhneio'", "ARSTDHNEIO\"", "á\u0300ß\u0301\u0308 ñéíóõ", " ~  ~~     "],
+      ["zxcvbkm,./", "ZXCVBKM<>?", "æ\u0302çœ   \u0327 ¿", " ~  ~~~~~~"]
+    ]
+  },
+  {
+    "id": "bepo", "name": "BÉPO", "iso": true, "language": "fr", "altgr_space": "_",
+    "rows": [
+      ["$\"«»()@+-/*=%", "#1234567890°`", "  <>[]^      ", ""],
+      ["bépoè\u0302vdljzw", "BÉPOÈ!VDLJZW", "|\u0301&œ\u0300¡      ", "  § `       "],
+      ["auie,ctsrnmç", "AUIE;CTSRNMÇ", "æù\u0308€   ß \u0303 \u0327", ""],
+      ["êàyx.k'qghf", "ÊÀYX:K?QGHF", "/\\{} ~¿    ", ""]
+    ]
+  }
+]

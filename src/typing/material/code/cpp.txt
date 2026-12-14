@@ -1,0 +1,66 @@
+#include <iostream>
+
+int main() {
+    std::cout << "Hello, world!" << std::endl;
+    return 0;
+}
+
+template <typename T>
+T largest(const std::vector<T>& items) {
+    return *std::max_element(items.begin(), items.end());
+}
+
+class Counter {
+public:
+    void add() { ++count_; }
+    int count() const { return count_; }
+
+private:
+    int count_ = 0;
+};
+
+for (const auto& [name, score] : scores) {
+    std::cout << name << ": " << score << '\n';
+}
+
+auto file = std::make_unique<File>("notes.txt");
+if (!file->open()) {
+    throw std::runtime_error("cannot open file");
+}
+
+std::sort(words.begin(), words.end(),
+    [](const auto& a, const auto& b) {
+        return a.size() < b.size();
+    });
+
+class Shape {
+public:
+    virtual ~Shape() = default;
+    virtual double area() const = 0;
+};
+
+class Square : public Shape {
+public:
+    explicit Square(double side) : side_(side) {}
+    double area() const override { return side_ * side_; }
+
+private:
+    double side_;
+};
+
+std::map<std::string, int> count;
+for (std::string word; std::cin >> word;) {
+    count[word] += 1;
+}
+
+enum class Level { Low = 1, Medium = 5, High = 10 };
+
+std::optional<int> find(const std::vector<int>& v, int x) {
+    for (size_t i = 0; i < v.size(); ++i) {
+        if (v[i] == x) return i;
+    }
+    return std::nullopt;
+}
+
+constexpr int square(int n) { return n * n; }
+static_assert(square(4) == 16);

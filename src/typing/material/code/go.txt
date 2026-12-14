@@ -1,0 +1,74 @@
+package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("Hello, world!")
+}
+
+type Point struct {
+    X, Y float64
+}
+
+func (p *Point) Move(dx, dy float64) {
+    p.X += dx
+    p.Y += dy
+}
+
+file, err := os.Open("notes.txt")
+if err != nil {
+    return fmt.Errorf("open: %w", err)
+}
+defer file.Close()
+
+for i, word := range words {
+    fmt.Printf("%d: %s\n", i, word)
+}
+
+func worker(jobs <-chan int, results chan<- int) {
+    for job := range jobs {
+        results <- job * 2
+    }
+}
+
+counts := map[string]int{}
+for _, name := range names {
+    counts[name]++
+}
+
+type Shape interface {
+    Area() float64
+}
+
+select {
+case message := <-inbox:
+    handle(message)
+case <-time.After(5 * time.Second):
+    log.Fatal("timed out")
+}
+
+func Filter[T any](items []T, keep func(T) bool) []T {
+    var kept []T
+    for _, item := range items {
+        if keep(item) {
+            kept = append(kept, item)
+        }
+    }
+    return kept
+}
+
+if n := len(items); n >= 10 && n%2 == 0 || force {
+    items = items[:n/2]
+}
+
+switch {
+case score > 90:
+    grade = 'A'
+default:
+    grade = 'B'
+}
+
+go func() {
+    defer wg.Done()
+    total = total - 1
+}()

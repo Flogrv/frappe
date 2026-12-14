@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to contribute
+    url: https://github.com/Flogrv/frappe/blob/main/CONTRIBUTING.md
+    about: Short recipes for languages, snippets, layouts and themes.

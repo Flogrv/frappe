@@ -1,0 +1,28 @@
+pkgname=frappe
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Learn to touch-type, calmly'
+arch=('x86_64' 'aarch64')
+url='https://github.com/Flogrv/frappe'
+license=('MIT' 'OFL-1.1')
+depends=('alsa-lib' 'gcc-libs' 'glibc' 'hicolor-icon-theme' 'libglvnd' 'libxkbcommon' 'pipewire-alsa' 'wayland')
+# Building needs cargo. It isn't in makedepends so that a rustup or mise
+# toolchain does, instead of pulling in a second Rust.
+options=('!debug' '!lto')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/.."
+  ./bin/build
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 target/release/frappe "$pkgdir/usr/bin/frappe"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 assets/OFL.txt "$pkgdir/usr/share/licenses/$pkgname/JetBrainsMono-OFL.txt"
+  install -Dm644 assets/switches/LICENSE.md "$pkgdir/usr/share/licenses/$pkgname/kbsim-MIT.txt"
+  install -Dm644 "$startdir/frappe.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/frappe.svg"
+  install -Dm644 "$startdir/frappe.desktop" "$pkgdir/usr/share/applications/frappe.desktop"
+}

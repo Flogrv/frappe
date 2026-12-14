@@ -1,0 +1,58 @@
+const greet = (name) => `Hello, ${name}!`;
+console.log(greet("world"));
+
+const total = cart
+    .filter((item) => item.price > 0)
+    .reduce((sum, item) => sum + item.price, 0);
+
+async function load(url) {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json();
+}
+
+class Timer {
+    #start = Date.now();
+
+    get elapsed() {
+        return (Date.now() - this.#start) / 1000;
+    }
+}
+
+button.addEventListener("click", (event) => {
+    event.preventDefault();
+    menu.classList.toggle("open");
+});
+
+const { name, age = 18, ...rest } = user;
+const copy = { ...rest, tags: [...tags, "new"] };
+
+function debounce(callback, delay) {
+    let timer;
+    return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => callback(...args), delay);
+    };
+}
+
+for (const [key, value] of Object.entries(scores)) {
+    console.log(key, value ?? "none");
+}
+
+export default function sum(...numbers) {
+    return numbers.reduce((a, b) => a + b, 0);
+}
+
+try {
+    const data = JSON.parse(text);
+    show(data.items?.[0] || null);
+} catch (error) {
+    console.error(error.message);
+}
+
+let i = 10;
+while (i-- > 0 && i % 7 !== 0) {
+    queue.push(i * 2);
+}

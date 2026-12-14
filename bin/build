@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$ROOT"
+command -v cargo >/dev/null || { echo "frappe needs cargo to build" >&2; exit 1; }
+# Keep the path to your home out of the binary.
+export RUSTFLAGS="--remap-path-prefix=$HOME=~"
+cargo build --release --locked
+
+echo "Built $ROOT/target/release/frappe"

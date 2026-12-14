@@ -1,0 +1,66 @@
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, world!");
+    }
+}
+
+public record Point(double x, double y) {
+    public double distance(Point other) {
+        return Math.hypot(x - other.x, y - other.y);
+    }
+}
+
+Map<String, Integer> counts = new HashMap<>();
+for (String word : words) {
+    counts.merge(word, 1, Integer::sum);
+}
+
+List<String> names = users.stream()
+    .filter(user -> user.age() >= 18)
+    .map(User::name)
+    .sorted()
+    .toList();
+
+public interface Shape {
+    double area();
+}
+
+public final class Circle implements Shape {
+    private final double radius;
+
+    public Circle(double radius) {
+        this.radius = radius;
+    }
+
+    @Override
+    public double area() {
+        return Math.PI * radius * radius;
+    }
+}
+
+try (var reader = Files.newBufferedReader(path)) {
+    return reader.readLine();
+} catch (IOException e) {
+    throw new UncheckedIOException(e);
+}
+
+int[] numbers = {4, 8, 15, 16, 23, 42};
+for (int i = 0; i < numbers.length; i++) {
+    total += numbers[i] % 2 == 0 ? numbers[i] : 0;
+}
+
+public static <T> T last(List<T> items) {
+    if (items == null || items.isEmpty()) {
+        return null;
+    }
+    return items.get(items.size() - 1);
+}
+
+String label = switch (day) {
+    case SATURDAY, SUNDAY -> "weekend";
+    default -> "weekday";
+};
+
+while (!queue.isEmpty() && attempts != 3) {
+    queue.poll().run();
+}

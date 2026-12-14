@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.flogrv.frappe",
+  "name": "Frappe",
+  "version": "1.0.0",
+  "author": "Flogrv",
+  "license": "MIT",
+  "description": "Learn to touch-type from your bar: adaptive lessons, timed tests, code in 10 languages, 10 keyboard layouts and real switch sounds. Needs the Frappe app.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "plugin/BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Frappe",
+    "description": "Opens Frappe, with your speed and streak on hover",
+    "category": "Utilities",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

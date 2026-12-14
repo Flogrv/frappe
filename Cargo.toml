@@ -1,0 +1,27 @@
+[package]
+name = "frappe"
+version = "1.0.0"
+edition = "2024"
+description = "Learn to touch-type, calmly"
+license = "MIT"
+repository = "https://github.com/Flogrv/frappe"
+
+[dependencies]
+cpal = "0.18.2"
+eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+png = "0.18.1"
+
+[lints.clippy]
+# The limit is in clippy.toml.
+too_many_lines = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true

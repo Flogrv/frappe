@@ -1,0 +1,79 @@
+fn main() {
+    println!("Hello, world!");
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+impl Point {
+    fn distance(&self, other: &Point) -> f64 {
+        let (dx, dy) = (self.x - other.x, self.y - other.y);
+        (dx * dx + dy * dy).sqrt()
+    }
+}
+
+fn parse(line: &str) -> Result<i32, ParseIntError> {
+    let value = line.trim().parse::<i32>()?;
+    Ok(value * 2)
+}
+
+let mut counts: HashMap<&str, u32> = HashMap::new();
+for word in text.split_whitespace() {
+    *counts.entry(word).or_insert(0) += 1;
+}
+
+enum Shape {
+    Circle { radius: f64 },
+    Square(f64),
+}
+
+fn area(shape: &Shape) -> f64 {
+    match shape {
+        Shape::Circle { radius } => 3.14 * radius * radius,
+        Shape::Square(side) => side * side,
+    }
+}
+
+let total: u32 = numbers
+    .iter()
+    .filter(|&&n| n % 2 == 0)
+    .map(|n| n + 1)
+    .sum();
+
+trait Greet {
+    fn name(&self) -> String;
+
+    fn greet(&self) {
+        println!("Hi, {}!", self.name());
+    }
+}
+
+fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
+    if a.len() >= b.len() { a } else { b }
+}
+
+if let Some(first) = items.first() {
+    println!("{first:?}");
+}
+
+let handle = thread::spawn(move || {
+    for i in 0..10 {
+        sender.send(i).unwrap();
+    }
+});
+handle.join().unwrap();
+
+while let Some(task) = queue.pop() {
+    if task.done || task.age != 0 {
+        continue;
+    }
+    task.run();
+}
+
+#[test]
+fn adds_two_numbers() {
+    assert_eq!(add(2, 3), 5);
+}

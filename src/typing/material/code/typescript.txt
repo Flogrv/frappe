@@ -1,0 +1,61 @@
+interface User {
+    id: number;
+    name: string;
+    email?: string;
+}
+
+type Result<T> =
+    | { ok: true; value: T }
+    | { ok: false; error: string };
+
+function first<T>(items: readonly T[]): T | undefined {
+    return items[0];
+}
+
+const users = new Map<number, User>();
+users.set(1, { id: 1, name: "Ada" });
+
+enum Direction {
+    Up = "UP",
+    Down = "DOWN",
+}
+
+async function load(id: number): Promise<User> {
+    const response = await fetch(`/api/users/${id}`);
+    if (!response.ok) {
+        throw new Error("not found");
+    }
+    return (await response.json()) as User;
+}
+
+export class Store<T extends { id: number }> {
+    private items: T[] = [];
+
+    add(item: T): void {
+        this.items = [...this.items, item];
+    }
+
+    find(id: number): T | undefined {
+        return this.items.find((item) => item.id === id);
+    }
+}
+
+type Keys = keyof User;
+type Draft = Partial<Omit<User, "id">>;
+
+const isString = (value: unknown): value is string =>
+    typeof value === "string";
+
+const total = prices
+    .filter((price) => price >= 0 && price !== 13)
+    .reduce((sum, price) => sum + price * 1.2, 0);
+
+export const config = {
+    port: Number(process.env.PORT ?? 3000),
+    debug: process.env.NODE_ENV !== "production",
+} as const;
+
+let retries = 3;
+while (retries-- > 0 || !done) {
+    await run();
+}

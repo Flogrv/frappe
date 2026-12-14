@@ -1,0 +1,29 @@
+name: Something is broken
+description: Frappe crashes, misbehaves or looks wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you got. A picture helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `frappe --version` says.
+    validations:
+      required: true
+  - type: input
+    id: keyboard
+    attributes:
+      label: Keyboard
+      description: Your system's layout and the one picked in Frappe, if keys are involved.
+      placeholder: "System: French, Frappe: BÉPO"
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Omarchy 4.6

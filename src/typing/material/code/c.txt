@@ -1,0 +1,78 @@
+int max(int a, int b) {
+    return a > b ? a : b;
+}
+
+size_t length(const char *text) {
+    size_t n = 0;
+    while (text[n] != '\0') {
+        n++;
+    }
+    return n;
+}
+
+struct node {
+    int value;
+    struct node *next;
+};
+
+struct node *push(struct node *head, int value) {
+    struct node *new = malloc(sizeof(*new));
+    if (new == NULL) {
+        return head;
+    }
+    new->value = value;
+    new->next = head;
+    return new;
+}
+
+void swap(int *a, int *b) {
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+#include <stdio.h>
+
+int main(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        printf("%d: %s\n", i, argv[i]);
+    }
+    return 0;
+}
+
+int count_bits(unsigned int n) {
+    int count = 0;
+    while (n) {
+        count += n & 1;
+        n >>= 1;
+    }
+    return count;
+}
+
+int fibonacci(int n) {
+    if (n < 2) {
+        return n;
+    }
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+#define SIZE 256
+
+char buffer[SIZE] = {0};
+
+int is_digit(char c) {
+    return c >= '0' && c <= '9';
+}
+
+void fill(int *array, size_t size, int value) {
+    for (size_t i = 0; i < size; i++) {
+        array[i] = value;
+    }
+}
+
+typedef enum { RED, GREEN, BLUE } color_t;
+
+int is_leap(int year) {
+    return (year % 4 == 0 && year % 100 != 0)
+        || year % 400 == 0;
+}
