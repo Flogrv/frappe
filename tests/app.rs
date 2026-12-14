@@ -6,7 +6,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use common::{Rig, scratch};
 use eframe::egui::{Event, Key, Modifiers, vec2};
-use frappe::app::{Screen, summary};
+use frappe::app::Screen;
 use frappe::keyboard::Layout;
 use frappe::system::desktop::Desktop;
 use frappe::system::i18n;
@@ -156,8 +156,6 @@ fn lessons_flow_and_open_letters() {
     }
     assert!(rig.app.open > lesson::START, "good lessons open letters");
 
-    assert!(summary(&rig.app.store).contains("1 day in a row"));
-
     // The next launch picks up where this one left off.
     let (open, dir) = (rig.app.open, rig.dir.clone());
     drop(rig);
@@ -191,7 +189,6 @@ fn mashing_is_not_a_record() {
         rig.text(if space { " " } else { "#" });
     }
     assert!(rig.app.store.runs.is_empty());
-    assert_eq!(summary(&rig.app.store), "");
     rig.rest();
 }
 

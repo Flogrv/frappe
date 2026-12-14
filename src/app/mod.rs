@@ -3,7 +3,6 @@
 mod frame;
 mod input;
 mod run;
-mod summary;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -12,6 +11,7 @@ use eframe::egui::{self, FontData, FontDefinitions, FontFamily};
 
 use crate::keyboard::Layout;
 use crate::system::audio::{Audio, KeySound};
+use crate::system::clock;
 use crate::system::desktop::Desktop;
 use crate::system::i18n;
 use crate::system::store::Store;
@@ -26,7 +26,6 @@ use crate::ui::theme::{self, Palette};
 pub use frame::wait;
 pub use input::Input;
 pub use run::Finished;
-pub use summary::summary;
 
 #[derive(PartialEq, Clone, Copy, Debug)]
 pub enum Screen {
@@ -81,7 +80,9 @@ impl App {
         silent: bool,
     ) -> Self {
         load_font(ctx);
-        let store = Store::open(&folders.config, &folders.data);
+        let mut store = Store::open(&folders.config, &folders.data);
+        // A history from before there were summaries doesn't have one yet.
+        store.save_summary();
         let mut app = App::blank(
             desktop,
             store,
@@ -122,7 +123,7 @@ impl App {
             pending: Vec::new(),
             rng: Rng::from_clock(),
             now: 0.0,
-            zone: if silent { 0 } else { run::zone() },
+            zone: if silent { 0 } else { clock::zone() },
         }
     }
 

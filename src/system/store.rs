@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
+use super::summary::{self, Summary};
+
 #[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(default)]
 pub struct Config {
@@ -148,6 +150,17 @@ impl Store {
         })();
         self.runs.push(run);
         self.note(result);
+        self.save_summary();
+    }
+
+    pub fn save_summary(&mut self) {
+        let Some(last) = self.runs.last() else { return };
+        if let Some(summary) = Summary::new(&self.runs, self.streak(last.day)) {
+            let result = write(&self.data.join(summary::FILE), &summary);
+            if result.is_err() {
+                self.note(result);
+            }
+        }
     }
 
     fn note(&mut self, result: std::io::Result<()>) {

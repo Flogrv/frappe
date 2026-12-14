@@ -6,6 +6,7 @@ use common::scratch;
 use frappe::system::audio::{SWITCHES, decode};
 use frappe::system::desktop::{Desktop, Paths, layout};
 use frappe::system::store::{Run, Store};
+use frappe::system::summary::Summary;
 use frappe::ui::theme::{self, Palette, contrast};
 
 fn layout_of(name: &str) -> &'static str {
@@ -139,6 +140,25 @@ fn store_remembers() {
     assert_eq!(again.config, store.config);
     assert_eq!(again.progress, store.progress);
     assert_eq!(again.runs, store.runs);
+}
+
+#[test]
+fn the_summary_needs_no_history() {
+    let dir = scratch("summary");
+    let mut store = Store::open(&dir, &dir);
+    store.save_summary();
+    assert_eq!(Summary::load(&dir), None, "nothing to say before the first run");
+    for day in [10, 11, 12] {
+        store.add_run(run(day));
+    }
+    std::fs::remove_file(dir.join("runs.jsonl")).unwrap();
+    let summary = Summary::load(&dir).unwrap();
+    assert_eq!(summary.describe(12), "30 wpm · 3 days in a row");
+    assert_eq!(summary.describe(13), "30 wpm · 3 days in a row", "today can still count");
+    assert_eq!(summary.describe(14), "30 wpm");
+
+    std::fs::write(dir.join("summary.json"), "x".repeat(1 << 20)).unwrap();
+    assert_eq!(Summary::load(&dir), None);
 }
 
 #[test]

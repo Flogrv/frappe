@@ -1,6 +1,6 @@
 [package]
 name = "frappe"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 description = "Learn to touch-type, calmly"
 license = "MIT"

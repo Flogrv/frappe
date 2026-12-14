@@ -27,12 +27,13 @@ BarWidget {
 
   Process {
     id: reader
-    command: ["sh", "-c", "command -v frappe >/dev/null && frappe --summary"]
+    // 127 is the shell's own answer for a command that doesn't exist.
+    command: ["sh", "-c", "command -v frappe >/dev/null || exit 127; timeout 5 frappe --summary"]
     stdout: StdioCollector {
       onStreamFinished: root.summary = text.trim()
     }
     onExited: function(exitCode) {
-      root.installed = exitCode === 0
+      root.installed = exitCode !== 127
     }
   }
 

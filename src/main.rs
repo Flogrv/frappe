@@ -3,9 +3,10 @@
 use std::path::PathBuf;
 
 use eframe::egui;
-use frappe::app::{App, Folders, summary};
+use frappe::app::{App, Folders};
+use frappe::system::clock::{today, zone};
 use frappe::system::desktop::{self, Paths};
-use frappe::system::store::Store;
+use frappe::system::summary::Summary;
 
 struct Window(App);
 
@@ -41,7 +42,8 @@ fn main() -> eframe::Result {
 fn answer(argument: &str) -> String {
     match argument {
         "--version" | "-V" => format!("frappe {}", env!("CARGO_PKG_VERSION")),
-        "--summary" => summary(&Store::open(&config_dir(), &data_dir())),
+        "--summary" => Summary::load(&data_dir())
+            .map_or(String::new(), |summary| summary.describe(today(zone()))),
         _ => "frappe: learn to touch-type, calmly. Run it without arguments.\n\n\
               --summary  your speed and streak, on one line\n\
               --version  the version"

@@ -1,8 +1,7 @@
 //! The life of a run: a new text, its end, and what is remembered of it.
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use super::{App, Screen};
+use crate::system::clock::{self, unix_time};
 use crate::system::store::Run;
 use crate::typing::{Mode, Outcome, Sample, Session, lesson};
 
@@ -125,23 +124,6 @@ impl App {
     }
 
     pub fn today(&self) -> i64 {
-        today(self.zone)
+        clock::today(self.zone)
     }
-}
-
-/// The local day, as days since 1970.
-pub(super) fn today(zone: i64) -> i64 {
-    (unix_time() as i64 + zone).div_euclid(86_400)
-}
-
-fn unix_time() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
-}
-
-/// Seconds east of UTC. The standard library can't say, so ask `date` once.
-pub(super) fn zone() -> i64 {
-    let output = std::process::Command::new("date").arg("+%z").output().ok();
-    let text = output.and_then(|o| String::from_utf8(o.stdout).ok()).unwrap_or_default();
-    let number: i64 = text.trim().parse().unwrap_or(0);
-    (number / 100 * 60 + number % 100) * 60
 }

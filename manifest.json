@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.flogrv.frappe",
   "name": "Frappe",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Flogrv",
   "license": "MIT",
   "description": "Learn to touch-type from your bar: adaptive lessons, timed tests, code in 10 languages, 10 keyboard layouts and real switch sounds. Needs the Frappe app.",
