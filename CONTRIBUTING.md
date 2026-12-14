@@ -114,3 +114,13 @@ trait; nothing else has to know.
 
 By contributing you agree that your work is under the [MIT license](LICENSE),
 and to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Releasing
+
+For the maintainer:
+
+1. Set the version in `Cargo.toml`, `Cargo.lock`, `pkgbuild/PKGBUILD` and
+   `manifest.json`, and describe it in `CHANGELOG.md`.
+2. Push a tag: `git tag v1.2.3 && git push origin v1.2.3`. GitHub builds,
+   attests and publishes the package.
+3. Put the new version and the checksum from `SHA256SUMS` in the README.

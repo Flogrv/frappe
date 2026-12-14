@@ -51,13 +51,31 @@ Yours is missing? [Adding one](CONTRIBUTING.md) takes a text file and a line.
 
 ## Install
 
-On Omarchy or any Arch Linux (x86_64):
+On Omarchy or any Arch Linux (x86_64), download the package, check it, then
+install it:
 
 ```sh
-sudo pacman -U https://github.com/Flogrv/frappe/releases/download/v1.0.0/frappe-1.0.0-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/Flogrv/frappe/releases/download/v1.0.1/frappe-1.0.1-1-x86_64.pkg.tar.zst
+echo "d2295d2f88b5c310621eb94d4f860871e2dfb71d81be702fc98a90d6bae896ea  frappe-1.0.1-1-x86_64.pkg.tar.zst" | sha256sum -c &&
+  sudo pacman -U frappe-1.0.1-1-x86_64.pkg.tar.zst
 ```
 
 Frappe is then in the app launcher.
+
+<details>
+<summary>Where the package comes from</summary>
+
+GitHub builds it from the tagged source with
+[this workflow](.github/workflows/release.yml) and signs an attestation that
+ties it to that commit. Releases are immutable: neither the tag nor the files
+can change once published. To check it yourself with the GitHub CLI:
+
+```sh
+gh attestation verify frappe-1.0.1-1-x86_64.pkg.tar.zst \
+  --repo Flogrv/frappe --source-ref refs/tags/v1.0.1
+```
+
+</details>
 
 To build it yourself, on x86_64 or ARM, you need Rust and `base-devel`:
 
