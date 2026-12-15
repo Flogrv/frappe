@@ -16,6 +16,7 @@ use frappe::ui::theme::{self, Palette};
 
 fn main() {
     let out = PathBuf::from(std::env::args().nth(1).expect("a directory"));
+    std::fs::create_dir_all(&out).unwrap();
     let palette = match std::env::args().nth(2) {
         Some(file) => theme::read(Path::new(&file)).expect("a theme file"),
         None => Palette::default(),
@@ -29,6 +30,7 @@ fn main() {
     menus(&mut rig, &mut save);
     french(&mut rig, &mut save);
     sizes(&mut rig, &mut save);
+    challenges(&mut rig, &mut save);
     let _ = std::fs::remove_dir_all(&rig.dir);
 }
 
@@ -142,4 +144,27 @@ fn sizes(rig: &mut Rig, save: Save) {
         rig.rest();
         save(rig, name);
     }
+}
+
+fn challenges(rig: &mut Rig, save: Save) {
+    rig.size = vec2(1040.0, 720.0);
+    rig.app.set_mode("daily");
+    rig.rest();
+    save(rig, "daily");
+    rig.app.set_mode("survival");
+    rig.type_along(24, 0.2, 0);
+    rig.text("¤");
+    rig.type_along(14, 0.2, 0);
+    save(rig, "survival");
+    rig.text("¤¤");
+    assert!(rig.app.session.lost());
+    rig.rest();
+    save(rig, "lost");
+    rig.size = vec2(480.0, 360.0);
+    rig.rest();
+    save(rig, "compact-result");
+    rig.press(Key::Escape);
+    rig.press(Key::ArrowRight);
+    rig.rest();
+    save(rig, "compact-menu");
 }

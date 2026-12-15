@@ -17,11 +17,70 @@ pub use page::Page;
 enum Command {
     Open(Page),
     Choose(Page, String),
-    TogglePunctuation,
-    ToggleKeyboard,
+    Toggle(Flag),
     ShowStats,
     ShowHelp,
     Quit,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Flag {
+    Punctuation,
+    Numbers,
+    Keyboard,
+    Guide,
+    Strict,
+    Live,
+    Highlight,
+    Motion,
+    Mute,
+}
+
+impl Flag {
+    fn value(self, config: &mut Config) -> &mut bool {
+        match self {
+            Self::Punctuation => &mut config.punctuation,
+            Self::Numbers => &mut config.numbers,
+            Self::Keyboard => &mut config.keyboard,
+            Self::Guide => &mut config.guide,
+            Self::Strict => &mut config.strict,
+            Self::Live => &mut config.live_stats,
+            Self::Highlight => &mut config.highlight,
+            Self::Motion => &mut config.motion,
+            Self::Mute => &mut config.muted,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Group {
+    All,
+    Typing,
+    Sound,
+    Display,
+}
+
+const GROUPS: [(Group, &str); 4] = [
+    (Group::All, "All"),
+    (Group::Typing, "Typing"),
+    (Group::Sound, "Sound"),
+    (Group::Display, "Display"),
+];
+
+impl Command {
+    fn group(&self) -> Group {
+        match self {
+            Self::Open(Page::Volume | Page::Switch | Page::Effects) | Self::Toggle(Flag::Mute) => {
+                Group::Sound
+            }
+            Self::Open(Page::Theme | Page::Interface | Page::Caret | Page::Size)
+            | Self::Toggle(Flag::Live | Flag::Motion | Flag::Highlight | Flag::Keyboard) => {
+                Group::Display
+            }
+            Self::Open(_) | Self::Toggle(_) => Group::Typing,
+            _ => Group::All,
+        }
+    }
 }
 
 struct Item {
@@ -36,7 +95,8 @@ pub struct Menu {
     pub at: usize,
     top: usize,
     /// Opened from the first page, so that's where it returns to.
-    from_root: bool,
+    from_root: Option<Group>,
+    group: Group,
     /// The settings to return to when a preview is cancelled.
     before: Config,
 }
@@ -48,7 +108,21 @@ impl Menu {
 
     fn on(page: Page, config: &Config) -> Self {
         let before = config.clone();
-        Menu { page, query: String::new(), at: 0, top: 0, from_root: false, before }
+        Menu {
+            page,
+            query: String::new(),
+            at: 0,
+            top: 0,
+            from_root: None,
+            group: Group::All,
+            before,
+        }
+    }
+
+    fn select_group(&mut self, group: Group) {
+        self.group = group;
+        self.query.clear();
+        (self.at, self.top) = (0, 0);
     }
 
     pub fn type_char(&mut self, ch: char) {
@@ -61,6 +135,12 @@ impl Menu {
     /// Moves through `count` items. Returns whether the key was for that.
     fn step(&mut self, key: Key, count: usize) -> bool {
         let last = count.saturating_sub(1);
+        if self.page == Page::Root && matches!(key, Key::ArrowLeft | Key::ArrowRight) {
+            let at = GROUPS.iter().position(|(g, _)| *g == self.group).unwrap();
+            let step = if key == Key::ArrowLeft { GROUPS.len() - 1 } else { 1 };
+            self.select_group(GROUPS[(at + step) % GROUPS.len()].0);
+            return true;
+        }
         self.at = match key {
             Key::ArrowDown | Key::Tab if self.at >= last => 0,
             Key::ArrowDown | Key::Tab => self.at + 1,
@@ -105,7 +185,16 @@ impl App {
             page => self.choices(page, &page.read(&menu.before)),
         };
         let query = fold(&menu.query);
-        items.into_iter().filter(|item| fold(&item.label).contains(query.trim())).collect()
+        items
+            .into_iter()
+            .filter(|item| {
+                if menu.page == Page::Root && menu.group != Group::All && query.is_empty() {
+                    item.command.group() == menu.group
+                } else {
+                    fold(&item.label).contains(query.trim())
+                }
+            })
+            .collect()
     }
 
     fn root_items(&self) -> Vec<Item> {
@@ -115,10 +204,7 @@ impl App {
             value: page.label(&page.read(config)),
             command: Command::Open(page),
         };
-        let onoff = |on| tr(if on { "on" } else { "off" });
         let others = [
-            ("Punctuation in tests", onoff(config.punctuation), Command::TogglePunctuation),
-            ("Show the keyboard", onoff(config.keyboard), Command::ToggleKeyboard),
             ("Stats", "F2", Command::ShowStats),
             ("Shortcuts", "F1", Command::ShowHelp),
             ("Quit", "Ctrl Q", Command::Quit),
@@ -128,7 +214,29 @@ impl App {
             value: value.into(),
             command,
         });
-        page::SETTINGS.into_iter().map(setting).chain(others).collect()
+        page::SETTINGS.into_iter().map(setting).chain(self.toggles()).chain(others).collect()
+    }
+
+    fn toggles(&self) -> Vec<Item> {
+        let mut config = self.store.config.clone();
+        [
+            ("Punctuation in tests", Flag::Punctuation),
+            ("Numbers in tests", Flag::Numbers),
+            ("Stop on errors", Flag::Strict),
+            ("Show the keyboard", Flag::Keyboard),
+            ("Guide in tests", Flag::Guide),
+            ("Highlight current word", Flag::Highlight),
+            ("Live stats", Flag::Live),
+            ("Animations", Flag::Motion),
+            ("Mute all sounds", Flag::Mute),
+        ]
+        .into_iter()
+        .map(|(label, flag)| Item {
+            label: tr(label).into(),
+            value: tr(if *flag.value(&mut config) { "on" } else { "off" }).into(),
+            command: Command::Toggle(flag),
+        })
+        .collect()
     }
 
     fn choices(&self, page: Page, chosen: &str) -> Vec<Item> {
@@ -166,28 +274,36 @@ impl App {
     fn leave_menu_page(&mut self) {
         let Some(menu) = self.menu.take() else { return };
         self.store.config = menu.before;
-        if menu.from_root {
-            self.return_to_root(menu.page);
+        self.cancel_preview();
+        if let Some(group) = menu.from_root {
+            self.return_to_root(menu.page, group);
         }
     }
 
     /// The first page again, on the setting that was just visited.
-    fn return_to_root(&mut self, page: Page) {
+    fn return_to_root(&mut self, page: Page, group: Group) {
         let mut menu = Menu::root(&self.store.config);
-        menu.at = page::SETTINGS.iter().position(|setting| *setting == page).unwrap_or(0);
+        menu.group = group;
+        menu.at = self
+            .items(&menu)
+            .iter()
+            .position(|item| item.command == Command::Open(page))
+            .unwrap_or(0);
         self.menu = Some(menu);
     }
 
     /// Themes, sounds and volume are easier to pick by trying them.
     fn preview(&mut self) {
         let Some(menu) = &self.menu else { return };
-        if !matches!(menu.page, Page::Theme | Page::Switch | Page::Volume) {
+        if !matches!(menu.page, Page::Theme | Page::Switch | Page::Volume | Page::Effects) {
             return;
         }
         let item = self.items(menu).into_iter().nth(menu.at);
         if let Some(Item { command: Command::Choose(page, value), .. }) = item {
             page.write(&value, &mut self.store.config);
-            if page != Page::Theme {
+            if page == Page::Effects {
+                self.cue(crate::system::cues::Cue::Finish);
+            } else if page != Page::Theme {
                 self.preview_switch();
             }
         }
@@ -196,24 +312,34 @@ impl App {
     fn run(&mut self, ctx: &egui::Context, command: Command) {
         match command {
             Command::Open(page) => {
+                let group = self.menu.as_ref().map(|m| m.group);
                 self.open_picker(page);
                 if let Some(menu) = &mut self.menu {
-                    menu.from_root = true;
+                    menu.from_root = group;
                 }
             }
             Command::Choose(page, value) => self.choose(page, &value),
-            Command::TogglePunctuation => {
-                self.store.config.punctuation ^= true;
-                self.keep_settings();
-                self.restart();
-            }
-            Command::ToggleKeyboard => {
-                self.store.config.keyboard ^= true;
-                self.keep_settings();
-            }
+            Command::Toggle(flag) => self.toggle(flag),
             Command::ShowStats => (self.menu, self.screen) = (None, Screen::Stats),
             Command::ShowHelp => (self.menu, self.help) = (None, true),
             Command::Quit => ctx.send_viewport_cmd(ViewportCommand::Close),
+        }
+    }
+
+    fn toggle(&mut self, flag: Flag) {
+        *flag.value(&mut self.store.config) ^= true;
+        self.keep_settings();
+        self.session.strict = self.store.config.strict;
+        if matches!(flag, Flag::Punctuation | Flag::Numbers)
+            && !self.material.is_code()
+            && matches!(
+                self.session.mode,
+                crate::typing::Mode::Time(_)
+                    | crate::typing::Mode::Words(_)
+                    | crate::typing::Mode::Survival
+            )
+        {
+            self.restart();
         }
     }
 
@@ -228,9 +354,11 @@ impl App {
         }
         // What to type and how are picked to start typing; the rest to look around.
         let done = matches!(page, Page::Mode | Page::Subject | Page::Layout);
-        let from_root = self.menu.take().is_some_and(|menu| menu.from_root);
-        if from_root && !done {
-            self.return_to_root(page);
+        let from_root = self.menu.take().and_then(|menu| menu.from_root);
+        if let Some(group) = from_root
+            && !done
+        {
+            self.return_to_root(page, group);
         }
     }
 

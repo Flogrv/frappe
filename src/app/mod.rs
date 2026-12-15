@@ -55,6 +55,7 @@ pub struct App {
     pub material: Box<dyn Material>,
     pub input: Input,
     pub session: Session,
+    practice_day: i64,
     /// How many characters lessons use, and the one this lesson leans on.
     pub open: usize,
     pub focus: Option<char>,
@@ -112,6 +113,7 @@ impl App {
             subject: &SUBJECTS[0],
             material: SUBJECTS[0].load(Layout::standard()),
             input: Input::default(),
+            practice_day: 0,
             session: Session::new(Mode::Lesson, &[]),
             open: lesson::START,
             focus: None,

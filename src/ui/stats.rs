@@ -27,10 +27,9 @@ impl App {
         let (left, width) = draw::column(screen, 980.0);
         self.draw_footer(ui, 1.0);
         self.draw_stats_header(ui, left, width);
-        let id = self.subject.id;
-        let runs: Vec<&Run> = self.store.runs.iter().filter(|run| run.words == id).collect();
+        let runs = self.stats_runs();
         if runs.is_empty() {
-            let note = tr("Nothing here yet. Finish a lesson and come back.");
+            let note = tr("Finish a run to see your stats here.");
             let ink = self.colors.sub;
             text(ui.painter(), screen.center(), Align2::CENTER_CENTER, note, 15.0, ink);
             return;
@@ -47,11 +46,32 @@ impl App {
         }
     }
 
+    fn stats_runs(&self) -> Vec<&Run> {
+        let mode = self.run_mode();
+        self.store
+            .runs
+            .iter()
+            .filter(|run| {
+                run.words == self.subject.id
+                    && (!self.store.config.stats_this_mode || run.mode == mode)
+            })
+            .collect()
+    }
+
     fn draw_stats_header(&mut self, ui: &Ui, left: f32, width: f32) {
         let at = pos2(left, ui.max_rect().top() + 34.0);
         let title = format!("{} · {}", tr("stats"), self.subject.name);
         text(ui.painter(), at, Align2::LEFT_CENTER, title, 18.0, self.colors.fg);
         let mut links = Links { ui, colors: self.colors, alpha: 1.0, at };
+        links.at.x = left + width * 0.48;
+        if links.add(tr("All"), !self.store.config.stats_this_mode, 20.0) {
+            self.store.config.stats_this_mode = false;
+            self.store.save_config();
+        }
+        if links.add(tr("This mode"), self.store.config.stats_this_mode, 0.0) {
+            self.store.config.stats_this_mode = true;
+            self.store.save_config();
+        }
         if links.add_at_right(tr("back"), left + width) {
             self.leave_stats();
         }
@@ -62,14 +82,19 @@ impl App {
         let figures = self.figures(runs);
         let per_row = if width < 760.0 { 3 } else { 6 };
         let cell = vec2(width / per_row as f32, 64.0);
+        let panel = Rect::from_min_size(
+            pos2(left, ui.max_rect().top() + 62.0),
+            vec2(width, cell.y * (6 / per_row) as f32 + 8.0),
+        );
+        draw::panel(ui.painter(), panel, &self.colors, self.corners);
         let top = ui.max_rect().top() + 74.0;
         for (i, (value, label)) in figures.into_iter().enumerate() {
             let place = vec2((i % per_row) as f32, (i / per_row) as f32);
             let ink = if i == 0 { self.colors.accent } else { self.colors.fg };
             let figure = Figure { value, label, size: 26.0, ink };
-            figure.draw(ui.painter(), pos2(left, top) + place * cell, &self.colors);
+            figure.draw(ui.painter(), pos2(left + 12.0, top) + place * cell, &self.colors);
         }
-        top + cell.y * (6 / per_row) as f32 + 12.0
+        top + cell.y * (6 / per_row) as f32 + 18.0
     }
 
     fn figures(&self, runs: &[&Run]) -> [(String, &'static str); 6] {
@@ -126,6 +151,7 @@ impl App {
         let quiet = mix(self.colors.bg, self.colors.panel, 0.6);
         let drawn = Keyboard {
             layout: self.layout,
+            colors: self.colors,
             corners: self.corners,
             ghost: &|_| quiet,
             cap: &|_, _, characters| self.known_cap(characters),

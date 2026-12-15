@@ -7,6 +7,7 @@ use eframe::egui::{self, Key, Modifiers, ViewportCommand};
 use super::{App, Screen};
 use crate::keyboard::{SPACE_ROW, accents};
 use crate::system::audio::{KeySound, Sound};
+use crate::system::cues::Cue;
 use crate::ui::menu::{Menu, Page};
 
 /// Keys pressed right after a test ends are still meant for the test.
@@ -52,6 +53,8 @@ impl App {
             self.help = press.key != Key::Escape;
         } else if self.menu.is_some() {
             self.menu_key(ctx, press.key);
+        } else if press.key == Key::R && press.modifiers.command {
+            self.retry();
         } else if !self.shortcut(press.key) && self.screen == Screen::Practice {
             self.typing_key(ctx, &press, place);
         }
@@ -76,7 +79,41 @@ impl App {
 
     pub(super) fn sound(&mut self, sound: KeySound) {
         let config = &self.store.config;
-        self.audio.play(sound, &config.switch, config.volume, self.now);
+        if !config.muted {
+            self.audio.play(sound, &config.switch, config.volume, self.now);
+        }
+    }
+
+    pub fn cue(&mut self, cue: Cue) {
+        let config = &self.store.config;
+        if !config.muted {
+            self.audio.cue(cue, config.effects, self.now);
+        }
+    }
+
+    pub(super) fn end_sound(&mut self, recorded: bool, opened: bool) {
+        if self.session.lost() {
+            self.cue(Cue::Lost);
+        } else if recorded {
+            self.cue(if opened { Cue::Unlock } else { Cue::Finish });
+        }
+    }
+
+    fn strike(&mut self, ch: char) {
+        let wrong = self.session.last_wrong;
+        let combo = self.session.combo;
+        self.session.type_char(ch, self.now);
+        if self.session.finished() {
+            self.finish();
+        } else if wrong != self.session.last_wrong && self.now - wrong > 0.09 {
+            self.cue(Cue::Miss);
+        } else if self.session.combo > combo && self.session.combo.is_multiple_of(50) {
+            self.cue(Cue::Combo);
+        }
+    }
+
+    pub fn cancel_preview(&mut self) {
+        self.pending.clear();
     }
 
     /// Plays a few keys of a switch, as a taste of it.
@@ -97,6 +134,8 @@ impl App {
             Key::Escape => self.menu = Some(Menu::root(&self.store.config)),
             Key::F2 => self.screen = Screen::Stats,
             Key::F3 => self.open_picker(Page::Layout),
+            Key::F5 => self.open_picker(Page::Mode),
+            Key::F6 => self.toggle_mute(),
             Key::F4 => self.open_picker(Page::Subject),
             Key::Tab => self.restart(),
             Key::Enter | Key::Space if self.screen == Screen::Result => {
@@ -113,6 +152,7 @@ impl App {
         let Modifiers { command, shift, alt, .. } = press.modifiers;
         match press.key {
             Key::Backspace | Key::W if command => self.session.backspace_word(self.now),
+            Key::Backspace if self.input.dead.take().is_some() => {}
             Key::Backspace => self.session.backspace(self.now),
             // Enter only counts where a line ends.
             Key::Enter if self.session.expected() == Some('\n') => self.text(ctx, "\n"),
@@ -138,10 +178,7 @@ impl App {
     }
 
     pub fn leave_stats(&mut self) {
-        self.screen = Screen::Practice;
-        if self.session.finished() {
-            self.restart();
-        }
+        self.screen = if self.session.finished() { Screen::Result } else { Screen::Practice };
     }
 
     fn settled(&self) -> bool {
@@ -154,10 +191,11 @@ impl App {
                 self.help = ch != '?';
             } else if let Some(menu) = &mut self.menu {
                 menu.type_char(ch);
-            } else if self.screen == Screen::Practice && (ch != '?' || self.session.running()) {
-                self.session.type_char(ch, self.now);
-                if self.session.finished() {
-                    self.finish();
+            } else if self.screen == Screen::Practice
+                && (ch != '?' || self.session.running() || self.session.expected() == Some('?'))
+            {
+                self.strike(ch);
+                if self.screen == Screen::Result {
                     return;
                 }
             } else if ch == '?' {

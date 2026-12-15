@@ -269,3 +269,116 @@ fn the_desktop_is_followed_live() {
     assert!(!i18n::in_french());
     assert_eq!(state(&rig), ("qwerty", "en", false));
 }
+
+fn current_text(rig: &Rig) -> String {
+    rig.app.session.cells.iter().map(|c| c.ch).collect()
+}
+
+#[test]
+fn daily_uses_the_same_text_all_day_and_requires_corrections() {
+    let _turn = take_turn();
+    let mut rig = Rig::new("daily", french());
+    rig.press(Key::F5);
+    rig.text("defi");
+    rig.press(Key::Enter);
+    assert_eq!(rig.app.session.mode, Mode::Daily);
+    let first = current_text(&rig);
+    rig.text("¤");
+    assert_eq!(rig.app.session.pos, 0);
+    rig.app.store.config.punctuation = true;
+    rig.app.store.config.numbers = true;
+    rig.press(Key::Tab);
+    assert_eq!(first, current_text(&rig));
+    rig.type_along(800, 0.2, 0);
+    assert_eq!(rig.app.screen, Screen::Result);
+    rig.press(Key::F2);
+    rig.press(Key::Escape);
+    assert_eq!(rig.app.screen, Screen::Result);
+    rig.key(Key::R, Modifiers::COMMAND);
+    assert_eq!(first, current_text(&rig));
+    assert_eq!(rig.app.session.pos, 0);
+    assert_eq!(rig.app.store.runs.len(), 1);
+}
+
+#[test]
+fn settings_and_sound_survive_a_restart() {
+    let _turn = take_turn();
+    let mut rig = Rig::new("settings", Desktop::default());
+    rig.press(Key::F6);
+    rig.press(Key::Escape);
+    rig.press(Key::ArrowRight);
+    rig.text("numbers");
+    rig.press(Key::Enter);
+    rig.press(Key::Escape);
+    rig.app.set_mode("words 25");
+    let again = Rig::at(&rig.dir, Desktop::default());
+    assert!(again.app.store.config.numbers && again.app.store.config.muted);
+    assert!(current_text(&again).contains(|c: char| c.is_ascii_digit()));
+    assert_eq!(again.app.session.words_done(), (0, 25));
+}
+
+#[test]
+fn losing_is_not_a_record_and_retry_reuses_the_text() {
+    let _turn = take_turn();
+    let mut rig = Rig::new("survival", french());
+    rig.app.set_mode("survival");
+    let first = current_text(&rig);
+    rig.type_along(20, 0.18, 0);
+    rig.text("¤¤¤");
+    assert!(rig.app.session.lost());
+    assert_eq!(rig.app.screen, Screen::Result);
+    assert!(rig.app.store.runs.is_empty());
+    rig.key(Key::R, Modifiers::COMMAND);
+    assert_eq!(first, current_text(&rig));
+    assert_eq!(rig.app.session.lives(), 3);
+    rig.type_along(500, 0.18, 0);
+    assert_eq!(rig.app.store.runs.len(), 1);
+    assert_eq!(i18n::missing(), Vec::<&str>::new());
+}
+
+#[test]
+fn the_clock_expires_once_even_with_stats_open() {
+    let _turn = take_turn();
+    let mut rig = Rig::new("expiry", Desktop::default());
+    rig.app.set_mode("time 15");
+    rig.type_along(30, 0.18, 0);
+    rig.press(Key::F2);
+    rig.time += 16.0;
+    rig.frame(vec![]);
+    assert_eq!(rig.app.screen, Screen::Result);
+    rig.rest();
+    assert_eq!(rig.app.store.runs.len(), 1);
+    assert_eq!(rig.app.store.runs[0].seconds, 15.0);
+}
+
+fn click(rig: &mut Rig, x: f32, y: f32) {
+    rig.point(x, y);
+    for pressed in [true, false] {
+        rig.frame(vec![Event::PointerButton {
+            pos: eframe::egui::pos2(x, y),
+            button: eframe::egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        }]);
+    }
+}
+
+#[test]
+fn pointer_controls_switch_modes_and_do_not_steal_the_next_key() {
+    let _turn = take_turn();
+    let mut rig = Rig::new("pointer", Desktop::default());
+    click(&mut rig, 702.0, 38.0);
+    assert_eq!(rig.app.session.mode, Mode::Survival);
+    click(&mut rig, 926.0, 38.0);
+    assert!(rig.app.store.config.muted);
+    click(&mut rig, 964.0, 38.0);
+    assert!(rig.app.menu.is_some());
+    rig.press(Key::Escape);
+    rig.type_along(12, 0.2, 0);
+    assert!(typed_right(&rig, 12));
+    rig.text("¤¤¤");
+    rig.rest();
+    click(&mut rig, 423.0, 622.0);
+    assert_eq!(rig.app.screen, Screen::Practice);
+    assert_eq!(rig.app.session.lives(), 3);
+}

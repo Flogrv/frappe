@@ -1,92 +1,126 @@
-//! The top line: modes, lengths and stats.
-
-use eframe::egui::{Align2, Rect, Stroke, Ui, pos2, vec2};
+//! A mode switcher with compact controls on small windows.
+use eframe::egui::{Align2, Pos2, Rect, Ui, pos2, vec2};
 
 use crate::app::{App, Screen};
 use crate::system::i18n::tr;
 use crate::typing::Mode;
-use crate::ui::draw::{Links, text};
+use crate::ui::draw::{self, text};
+use crate::ui::icon::Icon;
+use crate::ui::menu::Menu;
+use crate::ui::theme::mix;
 
-const WIDE: f32 = 700.0;
+const MODES: [(Icon, &str, &str); 5] = [
+    (Icon::Lesson, "lesson", "lesson"),
+    (Icon::Timer, "time", "time 30"),
+    (Icon::Words, "words", "words 25"),
+    (Icon::Daily, "daily", "daily"),
+    (Icon::Heart, "survival", "survival"),
+];
 
 impl App {
     pub fn draw_header(&mut self, ui: &Ui, (left, width): (f32, f32), alpha: f32) {
-        let mut at = pos2(left, ui.max_rect().top() + 34.0);
-        if width > WIDE {
-            at.x = self.draw_name(ui, at, alpha);
-        }
-        if alpha < 0.05 {
-            return;
-        }
-        let mut links = Links { ui, colors: self.colors, alpha, at };
-        let mut mode = self.pick_mode(&mut links);
-        if self.session.mode != Mode::Lesson {
-            mode = self.pick_length(&mut links).or(mode);
-            if !self.material.is_code() {
-                self.toggle_punctuation(&mut links, width);
+        let y = ui.max_rect().top() + 38.0;
+        self.logo(ui, pos2(left + 13.0, y), width, alpha);
+        let sound = if self.store.config.muted { Icon::Mute } else { Icon::Sound };
+        let mute = if self.store.config.muted { "Unmute" } else { "Mute all sounds" };
+        for (i, (icon, label)) in [(Icon::Settings, "menu"), (sound, mute), (Icon::Stats, "stats")]
+            .into_iter()
+            .enumerate()
+        {
+            let at = pos2(left + width - 14.0 - i as f32 * 38.0, y);
+            if self.action(ui, at, icon, tr(label), alpha) {
+                match icon {
+                    Icon::Settings => self.menu = Some(Menu::root(&self.store.config)),
+                    Icon::Stats => self.screen = Screen::Stats,
+                    _ => self.toggle_mute(),
+                }
             }
         }
-        if links.add_at_right(tr("stats"), left + width) {
-            self.screen = Screen::Stats;
-        }
-        if let Some(mode) = mode {
-            self.set_mode(&mode);
+        let center = pos2(left + width * 0.5 - if width < 580.0 { 40.0 } else { 0.0 }, y);
+        self.mode_bar(ui, center, width >= 770.0, alpha);
+    }
+
+    fn logo(&self, ui: &Ui, mark: Pos2, width: f32, alpha: f32) {
+        let c = self.colors;
+        Icon::Board.draw(ui.painter(), mark, c.accent.gamma_multiply(alpha));
+        if width >= 580.0 {
+            let at = mark + vec2(22.0, -1.0);
+            text(ui.painter(), at, Align2::LEFT_CENTER, "frappe", 22.0, c.fg.gamma_multiply(alpha));
         }
     }
 
-    /// Returns where the next thing goes.
-    fn draw_name(&self, ui: &Ui, at: eframe::egui::Pos2, alpha: f32) -> f32 {
-        let alpha = 0.35 + 0.65 * alpha;
-        let ink = self.colors.fg.gamma_multiply(alpha);
-        let name = text(ui.painter(), at, Align2::LEFT_CENTER, "frappe", 18.0, ink);
-        let caret = Rect::from_min_size(pos2(name.right() + 3.0, at.y - 9.0), vec2(2.5, 18.0));
-        ui.painter().rect_filled(caret, 1.0, self.colors.accent.gamma_multiply(alpha));
-        caret.right() + 36.0
+    fn action(&self, ui: &Ui, at: Pos2, icon: Icon, label: &str, alpha: f32) -> bool {
+        let rect = Rect::from_center_size(at, vec2(34.0, 34.0));
+        let response = draw::hit(ui, rect, icon);
+        let mut ink = if icon == Icon::Mute { self.colors.error } else { self.colors.sub };
+        if response.hovered() {
+            ui.painter().rect_filled(rect, 9.0, self.colors.panel);
+            draw::tooltip(
+                ui,
+                rect.left_bottom() + vec2(-10.0, 6.0),
+                label,
+                &self.colors,
+                self.corners,
+            );
+            ink = self.colors.fg;
+        }
+        icon.draw(ui.painter(), at, ink.gamma_multiply(alpha));
+        response.clicked()
     }
 
-    fn pick_mode(&self, links: &mut Links) -> Option<String> {
-        let mode = self.session.mode;
-        let modes = [
-            ("lesson", mode == Mode::Lesson, "lesson"),
-            ("time", matches!(mode, Mode::Time(_)), "time 30"),
-            ("words", matches!(mode, Mode::Words(_)), "words 25"),
-        ];
-        let mut picked = None;
-        for (label, on, value) in modes {
-            if links.add(tr(label), on, 18.0) && !on {
-                picked = Some(value.to_string());
+    fn mode_width(&self, ui: &Ui, label: &'static str) -> f32 {
+        draw::width(ui.painter(), tr(label), 13.0) + 50.0
+    }
+
+    fn mode_bar(&mut self, ui: &Ui, center: Pos2, wide: bool, alpha: f32) {
+        let widths =
+            MODES.map(|(_, label, _)| if wide { self.mode_width(ui, label) } else { 39.0 });
+        let bar = Rect::from_center_size(center, vec2(widths.iter().sum::<f32>() + 8.0, 42.0));
+        ui.painter().rect_filled(bar, 13.0, self.colors.panel.gamma_multiply(alpha));
+        let mut x = bar.left() + 4.0;
+        for ((icon, label, mode), w) in MODES.into_iter().zip(widths) {
+            let rect = Rect::from_min_size(pos2(x, center.y - 17.0), vec2(w, 34.0));
+            let on = std::mem::discriminant(&Mode::parse(mode))
+                == std::mem::discriminant(&self.session.mode);
+            let response = draw::hit(ui, rect, icon);
+            let state = (on, response.hovered());
+            let item = (icon, wide.then_some(tr(label)));
+            self.draw_mode(ui, rect, item, state, alpha);
+            if response.hovered() && !wide {
+                let at = rect.left_bottom() + vec2(-12.0, 8.0);
+                draw::tooltip(ui, at, tr(label), &self.colors, self.corners);
             }
-        }
-        picked
-    }
-
-    fn pick_length(&self, links: &mut Links) -> Option<String> {
-        let (kind, lengths, current) = match self.session.mode {
-            Mode::Lesson => return None,
-            Mode::Time(n) => ("time", [15, 30, 60, 120], n),
-            Mode::Words(n) => ("words", [10, 25, 50, 100], n),
-        };
-        let stroke = Stroke::new(1.0, self.colors.sub.gamma_multiply(0.5 * links.alpha));
-        let y = links.at.y;
-        links.ui.painter().vline(links.at.x + 2.0, (y - 8.0)..=(y + 8.0), stroke);
-        links.at.x += 22.0;
-
-        let mut picked = None;
-        for n in lengths {
-            if links.add(&n.to_string(), n == current, 16.0) {
-                picked = Some(format!("{kind} {n}"));
+            if response.clicked() && !on {
+                self.set_mode(mode);
             }
+            x += w;
         }
-        picked
     }
 
-    fn toggle_punctuation(&mut self, links: &mut Links, width: f32) {
-        let label = if width > WIDE { tr("punctuation") } else { ".," };
-        links.at.x += 8.0;
-        if links.add(label, self.store.config.punctuation, 0.0) {
-            self.store.config.punctuation ^= true;
-            self.store.save_config();
-            self.restart();
+    fn draw_mode(
+        &self,
+        ui: &Ui,
+        rect: Rect,
+        (icon, label): (Icon, Option<&str>),
+        (on, hover): (bool, bool),
+        alpha: f32,
+    ) {
+        let c = self.colors;
+        let ink = if on {
+            ui.painter().rect_filled(rect, 9.0, c.accent.gamma_multiply(alpha));
+            c.on_accent()
+        } else if hover {
+            ui.painter().rect_filled(rect, 9.0, mix(c.panel, c.fg, 0.07));
+            c.fg
+        } else {
+            mix(c.sub, c.fg, 0.32)
         }
+        .gamma_multiply(alpha);
+        let mut at = rect.center();
+        if let Some(label) = label {
+            at.x = rect.left() + 20.0;
+            text(ui.painter(), at + vec2(16.0, 0.0), Align2::LEFT_CENTER, label, 13.0, ink);
+        }
+        icon.draw(ui.painter(), at, ink);
     }
 }

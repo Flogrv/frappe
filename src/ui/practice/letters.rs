@@ -38,8 +38,15 @@ impl App {
         let ink = match open {
             true if self.focus == Some(letter) => self.colors.accent,
             true => self.colors.fg,
-            false => mix(self.colors.bg, self.colors.sub, 0.55),
+            false => mix(self.colors.bg, self.colors.sub, 0.68),
         };
+        if self.focus == Some(letter) {
+            ui.painter().rect_filled(
+                rect.translate(vec2(0.0, -2.0)),
+                5.0,
+                self.colors.accent.gamma_multiply(0.13),
+            );
+        }
         let at = rect.center() - vec2(0.0, 3.0);
         text(ui.painter(), at, Align2::CENTER_CENTER, letter, 15.0, ink);
     }

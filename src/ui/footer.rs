@@ -7,7 +7,7 @@ use super::menu::{Menu, Page};
 use crate::app::App;
 use crate::system::i18n::{fill, tr};
 
-const GAP: f32 = 28.0;
+const GAP: f32 = 22.0;
 
 #[derive(Clone, Copy, Debug, Hash)]
 enum Hint {
@@ -51,8 +51,9 @@ impl App {
 
     fn draw_hints(&mut self, ui: &Ui, alpha: f32) {
         let painter = ui.painter();
+        let size = if ui.max_rect().width() < 565.0 { 10.0 } else { 12.0 };
         let widths = HINTS.map(|(key, label, _)| {
-            draw::width(painter, &format!("{key} {}", tr(label)), 12.0) + GAP
+            draw::width(painter, &format!("{key} {}", tr(label)), size) + GAP + 14.0
         });
         let y = ui.max_rect().bottom() - 26.0;
         let mut x = ui.max_rect().center().x - (widths.iter().sum::<f32>() - GAP) / 2.0;
@@ -61,10 +62,13 @@ impl App {
             let response = draw::hit(ui, rect, ("hint", hint));
             let ink = if response.hovered() { self.colors.fg } else { self.colors.sub };
             let strong = self.colors.fg.gamma_multiply(0.8 * alpha);
-            let key = format!("{key} ");
-            let end = text(painter, pos2(x, y), Align2::LEFT_CENTER, key, 12.0, strong).right();
+            let dims = vec2(draw::width(painter, key, size) + 11.0, 20.0);
+            let cap = Rect::from_min_size(pos2(x, y - 10.0), dims);
+            painter.rect_filled(cap, 4.0, self.colors.panel.gamma_multiply(alpha));
+            text(painter, cap.center(), Align2::CENTER_CENTER, key, size, strong);
+            let end = cap.right() + 7.0;
             let ink = ink.gamma_multiply(alpha);
-            text(painter, pos2(end, y), Align2::LEFT_CENTER, tr(label), 12.0, ink);
+            text(painter, pos2(end, y), Align2::LEFT_CENTER, tr(label), size, ink);
             if response.clicked() {
                 self.follow_hint(hint);
             }

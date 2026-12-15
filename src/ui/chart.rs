@@ -102,8 +102,23 @@ impl Chart<'_> {
         if let [only] = points[..] {
             painter.circle_filled(only, 4.0, self.colors.accent);
         } else {
+            self.fill(painter, &points, scale.plot.bottom());
             painter.add(Shape::line(points, Stroke::new(2.0, self.colors.accent)));
         }
+    }
+
+    fn fill(&self, painter: &Painter, points: &[Pos2], bottom: f32) {
+        let mut mesh = eframe::egui::Mesh::default();
+        for (i, &point) in points.iter().enumerate() {
+            mesh.colored_vertex(point, self.colors.accent.gamma_multiply(0.16));
+            mesh.colored_vertex(pos2(point.x, bottom), eframe::egui::Color32::TRANSPARENT);
+            if i > 0 {
+                let v = 2 * i as u32;
+                mesh.add_triangle(v - 2, v - 1, v);
+                mesh.add_triangle(v - 1, v + 1, v);
+            }
+        }
+        painter.add(mesh);
     }
 
     fn draw_slip(&self, painter: &Painter, at: Pos2) {

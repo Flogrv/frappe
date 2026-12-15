@@ -266,3 +266,47 @@ fn lines_break_between_words() {
     assert_eq!(lines(&run.cells, 40), ["fn main() {\n", "    let x;\n", "}"]);
     assert_eq!(lines(&run.cells, 9), ["fn main() ", "{\n", "    let ", "x;\n", "}"]);
 }
+
+#[test]
+fn survival_ends_at_three_errors_even_when_corrected() {
+    assert_eq!(Mode::parse("survival"), Mode::Survival);
+    let mut run = session(Mode::Survival, "one more word");
+    type_all(&mut run, "onxey z", 0.15);
+    assert!(run.lost() && run.finished());
+    assert_eq!(run.words_done(), (1, 3));
+    assert_eq!(run.peak_combo, 2);
+    assert_eq!(run.combo, 0);
+    assert_eq!(run.outcome(100.0).wrong, 3);
+    run.retry();
+    assert_eq!(run.lives(), 3);
+    assert_eq!(run.peak_combo, 0);
+    type_all(&mut run, "one more word", 0.15);
+    assert!(run.finished() && !run.lost());
+}
+
+#[test]
+fn strict_typing_blocks_skips_and_counts_corrected_errors() {
+    let mut run = session(Mode::Words(2), "a cat");
+    run.strict = true;
+    type_all(&mut run, "a  c xat", 0.2);
+    assert!(run.finished());
+    assert_eq!(run.outcome(50.0).wrong, 2);
+    assert_eq!(run.accuracy(), run.outcome(50.0).accuracy);
+    assert_eq!(run.combo, 2);
+    assert_eq!(run.peak_combo, 3);
+}
+
+#[test]
+fn retry_preserves_code_indentation_but_resets_the_clock_and_errors() {
+    let mut run = Session::new(Mode::Daily, &["if".into(), "\n  foo".into()]);
+    type_all(&mut run, "i xf\nfoo", 0.2);
+    assert!(run.finished());
+    assert_eq!(run.outcome(30.0).wrong, 2);
+    run.retry();
+    assert_eq!(run.pos, 0);
+    assert!(run.samples.is_empty() && !run.running());
+    assert_eq!(run.accuracy(), 100.0);
+    type_all(&mut run, "if\nfoo", 0.2);
+    assert!(run.finished());
+    assert_eq!(run.outcome(100.0).right, 6);
+}

@@ -89,7 +89,9 @@ impl App {
         let goal = (line as f32 - 1.0).min(lines.len() as f32 - stage.lines).max(0.0);
         let mut busy = self.scroll_to(goal, dt);
         grid.scroll = self.glide.scroll;
-        grid.entry = (((self.now - self.glide.since) as f32) / ENTRY).clamp(0.0, 1.0);
+        if self.store.config.motion {
+            grid.entry = (((self.now - self.glide.since) as f32) / ENTRY).clamp(0.0, 1.0);
+        }
         busy |= grid.entry < 1.0;
 
         for (n, range) in lines.into_iter().enumerate() {
@@ -117,9 +119,16 @@ impl App {
         fade: f32,
     ) -> bool {
         let mut busy = false;
+        if self.store.config.highlight && range.contains(&self.session.pos) {
+            self.highlight(painter, grid, line, &range);
+        }
         for (col, i) in range.enumerate() {
             let cell = &self.session.cells[i];
-            let t = ((self.now - cell.at) as f32 / INK).clamp(0.0, 1.0);
+            let t = if self.store.config.motion {
+                ((self.now - cell.at) as f32 / INK).clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
             busy |= t < 1.0;
             let at = grid.at(line as f32, col as f32);
             if let Some(shown) = self.shown(i) {
@@ -136,11 +145,30 @@ impl App {
         busy
     }
 
+    fn highlight(&self, p: &Painter, grid: &Grid, line: usize, range: &Range<usize>) {
+        let s = &self.session;
+        let mut start = s.pos;
+        let mut end = s.pos + 1;
+        if !s.cells[s.pos].ch.is_whitespace() {
+            while start > range.start && !s.cells[start - 1].ch.is_whitespace() {
+                start -= 1;
+            }
+            while end < range.end && !s.cells[end].ch.is_whitespace() {
+                end += 1;
+            }
+        }
+        let at = grid.at(line as f32, (start - range.start) as f32);
+        let width = (end - start) as f32 * grid.advance;
+        let rect = Rect::from_min_size(at, vec2(width, grid.line_height));
+        let rect = rect.shrink2(vec2(-3.0, grid.size * 0.16));
+        p.rect_filled(rect, 6.0, self.colors.accent.gamma_multiply(0.09 * grid.entry));
+    }
+
     /// What to draw for a cell. A line break shows once it's time to press Enter.
     fn shown(&self, i: usize) -> Option<char> {
         match self.session.cells[i].ch {
-            ' ' => None,
-            '\n' => (i == self.session.pos).then_some('⏎'),
+            ' ' => (i == self.session.pos).then_some('·'),
+            '\n' => (i == self.session.pos).then_some('↓'),
             ch => Some(ch),
         }
     }
@@ -167,8 +195,17 @@ impl App {
         let ink = mix(self.colors.error, self.colors.accent, slipped / SLIP);
         let height = grid.size * 1.22;
         let corner = grid.at(caret.y, caret.x) + vec2(-1.5, (grid.line_height - height) / 2.0);
-        let bar = Rect::from_min_size(corner, vec2(2.5, height));
-        painter.rect_filled(bar, 1.25, ink.gamma_multiply(grid.entry));
+        let (bar, opacity) = match self.store.config.caret.as_str() {
+            "underline" => (
+                Rect::from_min_size(corner + vec2(1.0, height - 2.0), vec2(grid.advance, 3.0)),
+                1.0,
+            ),
+            "block" => {
+                (Rect::from_min_size(corner + vec2(1.0, 0.0), vec2(grid.advance, height)), 0.4)
+            }
+            _ => (Rect::from_min_size(corner, vec2(2.5, height)), 1.0),
+        };
+        painter.rect_filled(bar, 1.25, ink.gamma_multiply(grid.entry * opacity));
         moving || slipped < SLIP
     }
 }

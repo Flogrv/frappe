@@ -170,3 +170,15 @@ fn store_keeps_damaged_files_aside() {
     assert!(store.progress.is_empty());
     assert_eq!(std::fs::read_to_string(dir.join("progress.json.damaged")).unwrap(), "{oops");
 }
+
+#[test]
+fn feedback_sounds_are_short_and_fade_out_without_clipping() {
+    use frappe::system::cues::Cue;
+    for cue in [Cue::Miss, Cue::Combo, Cue::Finish, Cue::Unlock, Cue::Lost] {
+        let samples = cue.render();
+        assert!(samples.len() < 48_000);
+        assert!(samples.iter().all(|v| v.abs() < 0.8));
+        assert!(samples.iter().take(500).any(|v| v.abs() > 0.05));
+        assert!(samples.last().unwrap().abs() < 0.001);
+    }
+}

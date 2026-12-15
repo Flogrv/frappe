@@ -9,6 +9,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{BufferSize, StreamConfig};
 
+use super::cues::Cue;
 pub use super::switches::SWITCHES;
 use crate::typing::Rng;
 
@@ -81,6 +82,7 @@ pub struct Audio {
     lost: Arc<AtomicBool>,
     last: f64,
     packs: HashMap<String, Vec<Arc<[f32]>>>,
+    cues: HashMap<Cue, Arc<[f32]>>,
     rng: Rng,
     pub trouble: Option<String>,
     /// Tests and screenshots run without a sound device.
@@ -96,6 +98,7 @@ impl Audio {
             lost: Arc::default(),
             last: 0.0,
             packs: HashMap::new(),
+            cues: HashMap::new(),
             rng: Rng::from_clock(),
             trouble: None,
             silent,
@@ -133,7 +136,7 @@ impl Audio {
 
     /// `pan` runs from -1 at the left edge of the keyboard to 1 at the right.
     pub fn play(&mut self, press: KeySound, switch: &str, volume: u32, now: f64) {
-        if volume == 0 || switch == "off" {
+        if self.silent || volume == 0 || switch == "off" {
             return;
         }
         self.wake(now);
@@ -149,6 +152,20 @@ impl Audio {
             left: loud * (1.0 - pan).min(1.0),
             right: loud * (1.0 + pan).min(1.0),
         };
+        if let Some(voices) = &self.voices {
+            let _ = voices.send(voice);
+        }
+    }
+
+    pub fn cue(&mut self, cue: Cue, volume: u32, now: f64) {
+        if self.silent || volume == 0 {
+            return;
+        }
+        self.wake(now);
+        let samples = self.cues.entry(cue).or_insert_with(|| cue.render()).clone();
+        let gain = (volume.min(100) as f32 / 100.0).powi(2);
+        let voice =
+            Voice { samples, at: 0.0, step: RATE as f32 / self.rate, left: gain, right: gain };
         if let Some(voices) = &self.voices {
             let _ = voices.send(voice);
         }

@@ -6,8 +6,11 @@ use crate::ui::draw::{self, centered, text};
 
 const ROW: f32 = 32.0;
 
-const SHORTCUTS: [(&str, &str); 10] = [
+const SHORTCUTS: [(&str, &str); 13] = [
     ("Tab", "New text"),
+    ("Ctrl R", "Retry this text"),
+    ("F5", "Mode"),
+    ("F6", "Mute all sounds"),
     ("Esc", "Menu, or back"),
     ("Ctrl Backspace", "Erase the word"),
     ("Enter", "Next test, from a result"),
@@ -27,8 +30,9 @@ impl App {
         draw::panel(painter, panel, colors, self.corners);
         let title = panel.min + vec2(26.0, 32.0);
         text(painter, title, Align2::LEFT_CENTER, tr("Shortcuts"), 16.0, colors.fg);
+        let step = (panel.height() - 70.0) / SHORTCUTS.len() as f32;
         for (i, (key, label)) in SHORTCUTS.into_iter().enumerate() {
-            let down = 72.0 + i as f32 * ROW;
+            let down = 60.0 + (i as f32 + 0.5) * step;
             let left = panel.left_top() + vec2(26.0, down);
             text(painter, left, Align2::LEFT_CENTER, key, 13.0, colors.accent);
             let right = panel.right_top() + vec2(-26.0, down);

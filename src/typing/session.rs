@@ -14,6 +14,8 @@ pub enum Mode {
     Lesson,
     Time(u32),
     Words(u32),
+    Daily,
+    Survival,
 }
 
 impl Mode {
@@ -22,6 +24,8 @@ impl Mode {
         let (kind, count) = text.split_once(' ').unwrap_or((text, ""));
         let count = count.parse().ok().filter(|n| (1..=1000).contains(n));
         match (kind, count) {
+            ("daily", _) if text == kind => Mode::Daily,
+            ("survival", _) if text == kind => Mode::Survival,
             ("time", Some(n)) => Mode::Time(n),
             ("words", Some(n)) => Mode::Words(n),
             _ => Mode::Lesson,
@@ -73,6 +77,10 @@ pub struct Session {
     pub pos: usize,
     pub samples: Vec<Sample>,
     pub last_wrong: f64,
+    pub strict: bool,
+    pub combo: u32,
+    pub peak_combo: u32,
+    mistakes: u32,
     started: Option<f64>,
     last: f64,
     last_was_right: bool,
@@ -89,6 +97,10 @@ impl Session {
             pos: 0,
             samples: Vec::new(),
             last_wrong: f64::MIN,
+            strict: false,
+            combo: 0,
+            peak_combo: 0,
+            mistakes: 0,
             started: None,
             last: 0.0,
             last_was_right: false,
@@ -117,6 +129,28 @@ impl Session {
         for (i, ch) in gap.chars().enumerate() {
             self.cells.push(Cell::new(ch, if i == 0 { Mark::Pending } else { Mark::Given }));
         }
+    }
+
+    pub fn retry(&mut self) {
+        let mut cells = std::mem::take(&mut self.cells);
+        for cell in &mut cells {
+            if cell.mark != Mark::Given {
+                *cell = Cell::new(cell.ch, Mark::Pending);
+            }
+        }
+        *self = Self { cells, strict: self.strict, ..Self::new(self.mode, &[]) };
+    }
+
+    pub fn lives(&self) -> u32 {
+        3u32.saturating_sub(self.mistakes)
+    }
+
+    pub fn lost(&self) -> bool {
+        self.mode == Mode::Survival && self.lives() == 0
+    }
+
+    pub fn accuracy(&self) -> f32 {
+        100.0 - 100.0 * self.mistakes as f32 / self.strokes.len().max(1) as f32
     }
 
     pub fn running(&self) -> bool {
@@ -168,7 +202,10 @@ impl Session {
         let Some(expected) = self.expected().filter(|_| !self.finished()) else { return };
         let ch = if ch == '’' { '\'' } else { ch };
         // A stray space before the first word isn't a start.
-        if self.started.is_none() && ch == ' ' {
+        if ch == ' '
+            && expected != ' '
+            && (self.pos == 0 || self.cells[self.pos - 1].ch.is_whitespace())
+        {
             return;
         }
         let gap = self.gap_since_last_key(now);
@@ -180,7 +217,7 @@ impl Session {
             self.refuse(ch, now);
         }
         self.last_was_right = right;
-        if self.pos >= self.cells.len() {
+        if self.pos >= self.cells.len() || self.lost() {
             self.ended = Some(now);
         }
     }
@@ -201,6 +238,8 @@ impl Session {
 
     fn accept(&mut self, ch: char, gap: f64, now: f64) {
         let cell = &self.cells[self.pos];
+        self.combo += 1;
+        self.peak_combo = self.peak_combo.max(self.combo);
         if !cell.tainted && self.last_was_right && gap <= MAX_KEY_GAP {
             self.samples.push(Sample::Hit { ch, ms: (gap * 1000.0) as f32 });
         }
@@ -212,11 +251,16 @@ impl Session {
 
     fn refuse(&mut self, ch: char, now: f64) {
         self.last_wrong = now;
+        self.combo = 0;
+        self.mistakes += 1;
         let cell = &mut self.cells[self.pos];
         if !cell.tainted {
             self.samples.push(Sample::Miss { ch: cell.ch });
         }
         cell.tainted = true;
+        if self.strict || matches!(self.mode, Mode::Survival | Mode::Daily) {
+            return;
+        }
         let separates = cell.separates();
         if ch == ' ' {
             self.give_up_on_word(now);
@@ -245,7 +289,7 @@ impl Session {
         }
         // A line break still has to be typed.
         if self.expected() == Some(' ') {
-            self.cells[self.pos].mark = Mark::Right;
+            self.cells[self.pos].mark = Mark::Missed;
             self.pos += 1;
         }
     }
@@ -262,15 +306,20 @@ impl Session {
             self.pos -= 1;
         }
         // Letters that were skipped together come back together.
-        let skipped = self.mark_before() == Some(Mark::Missed);
+        let skipped =
+            self.mark_before() == Some(Mark::Missed) && !self.cells[self.pos - 1].separates();
         while self.pos > 0 {
             self.pos -= 1;
             let cell = &mut self.cells[self.pos];
             (cell.mark, cell.at) = (Mark::Pending, now);
-            if !skipped || self.mark_before() != Some(Mark::Missed) {
+            if !skipped
+                || self.mark_before() != Some(Mark::Missed)
+                || self.cells[self.pos - 1].separates()
+            {
                 break;
             }
         }
+        self.combo = 0;
         self.last_was_right = false;
     }
 
@@ -284,7 +333,7 @@ impl Session {
     pub fn words_done(&self) -> (usize, usize) {
         let gaps = |cells: &[Cell]| cells.iter().filter(|cell| cell.separates()).count();
         let total = gaps(&self.cells) + 1;
-        let done = if self.finished() { total } else { gaps(&self.cells[..self.pos]) };
+        let done = if self.pos == self.cells.len() { total } else { gaps(&self.cells[..self.pos]) };
         (done, total)
     }
 

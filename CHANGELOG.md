@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Daily challenges and three-life Survival, with a shortcut to retry the same text
+- Live speed, accuracy and streak, a redesigned keyboard, results and charts
+- Searchable settings grouped by typing, sound and display
+- Optional numbers, error blocking, key guidance, cursor styles and text sizes
+- Separate volume for game sounds and a global mute shortcut
+
 ## 1.0.1
 
 - Packages are built by GitHub from the tagged source, with a signed

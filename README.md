@@ -6,7 +6,7 @@
 
 **Learn to touch-type, calmly.**
 
-Adaptive lessons, timed tests, real code and real switch sounds,
+Adaptive lessons, daily challenges, timed tests, code and real switch sounds,
 in one small app that follows your Omarchy theme.
 
 [![Tests](https://github.com/Flogrv/frappe/actions/workflows/test.yml/badge.svg)](https://github.com/Flogrv/frappe/actions/workflows/test.yml)
@@ -26,15 +26,40 @@ in one small app that follows your Omarchy theme.
   when every letter so far reaches your target speed. Each lesson leans on your
   weakest letter, and the keyboard shows the next key and the finger for it.
 - **Tests**, inspired by Monkeytype, run for 15 to 120 seconds or 10 to 100
-  words, and end on your speed second by second.
+  words. Mix in numbers or punctuation, or turn on the keyboard guide.
+- **Daily** gives you the same 40 words for the day on your chosen layout and
+  language. Correct each mistake and try to beat your best time.
+- **Survival** gives you three lives to finish 30 words. Each mistake costs
+  a life and holds the cursor in place until you type the correct character.
+  Only completed challenges count toward your records.
 - **Code** comes in whole snippets, line by line, with the indentation done for
   you. Code lessons teach symbols instead of letters.
-- **Stats** keep your speed over time and how well you know every key.
+- **Stats** track your speed and key mastery. Filter your runs by mode, or
+  watch your speed, accuracy and current streak of clean keystrokes as you type.
 - **Sounds** are recordings of 13 switches, from Holy Panda to buckling spring.
+  Game sounds mark mistakes, every 50 clean keystrokes, new letters and
+  the end of a run. You can adjust their volume separately.
 - **Themes** follow Omarchy live, or pick one of the 14 built in, or
   [make your own](themes/README.md) with five colors.
 
 <img src="docs/code.png" alt="Typing Rust in a timed test">
+
+<details>
+<summary>Survival and results</summary>
+
+<img src="docs/survival.png" alt="A French survival run with two lives left">
+<img src="docs/result.png" alt="Speed, accuracy and longest streak after a timed test">
+
+</details>
+
+### Make it yours
+
+Press Esc and type to search. Use the left and right arrows to switch
+between categories. The typing options let you stop on errors in any mode.
+Display options include text size, three cursor shapes, word highlighting,
+live stats and animations. Use the up and down arrows to preview themes,
+switch recordings and sound levels. Enter saves the selection and Esc
+cancels the preview.
 
 ### What you can type
 
@@ -50,6 +75,8 @@ keyboard on screen shows. Words your layout has no keys for are left out.
 Yours is missing? [Adding one](CONTRIBUTING.md) takes a text file and a line.
 
 ## Install
+
+For the latest changes shown above, build from source. The package below is the last tagged release.
 
 On Omarchy or any Arch Linux (x86_64), download the package, check it, then
 install it:
@@ -107,7 +134,10 @@ configuration.
 
 | Key | Action |
 | --- | --- |
-| `Tab` | New text |
+| `Tab` | Start a new run |
+| `Ctrl R` | Retry the same text |
+| `F5` | Choose a mode |
+| `F6` | Mute or unmute all sounds |
 | `Esc` | Menu: mode, theme, sound, volume, target speed… |
 | `F4` | Language to type |
 | `F3` | Keyboard layout |

@@ -15,10 +15,7 @@ impl App {
         self.now = now;
         self.settle();
         // Time may have run out since the last frame, before these keys.
-        self.session.tick(now);
-        if self.session.finished() && self.screen == Screen::Practice {
-            self.finish();
-        }
+        self.advance_time(&ctx);
         for event in events {
             self.handle(&ctx, event);
         }
@@ -31,6 +28,22 @@ impl App {
         self.draw(ui, dt);
     }
 
+    fn advance_time(&mut self, ctx: &egui::Context) {
+        if self.session.running() {
+            self.session.tick(self.now);
+            if self.session.finished() {
+                self.finish();
+            } else if let Some(left) = self.session.remaining(self.now) {
+                wait(ctx, left);
+            }
+        } else if self.session.mode == crate::typing::Mode::Daily
+            && self.screen == Screen::Practice
+            && self.practice_day != self.today()
+        {
+            self.restart();
+        }
+    }
+
     fn handle(&mut self, ctx: &egui::Context, event: Event) {
         match event {
             Event::Key { key, physical_key, pressed, repeat, modifiers } => {
@@ -39,7 +52,7 @@ impl App {
             }
             Event::Text(_) if std::mem::take(&mut self.input.swallow) => {}
             Event::Text(text) => self.text(ctx, &text),
-            Event::WindowFocused(true) => self.audio.wake(self.now),
+            Event::WindowFocused(true) if !self.store.config.muted => self.audio.wake(self.now),
             Event::WindowFocused(false) => self.input.keys.clear(),
             _ => {}
         }
@@ -58,7 +71,8 @@ impl App {
 
     fn fade_to_theme(&mut self, ctx: &egui::Context, dt: f32) {
         let goal = self.palette();
-        if self.colors == goal {
+        if self.colors == goal || !self.store.config.motion {
+            self.colors = goal;
             self.glide.fading = 0.0;
             return;
         }

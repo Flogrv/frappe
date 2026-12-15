@@ -133,7 +133,7 @@ impl Palette {
 impl Default for Palette {
     /// Without Omarchy: its fallback accent on a dark window.
     fn default() -> Self {
-        Palette::new(rgb(0x0e0e10), rgb(0xe6e6e8), rgb(0x6a6a70), rgb(0xffd60a), rgb(0xff5c5c))
+        Palette::new(rgb(0x10131c), rgb(0xf2f4fc), rgb(0x929bb2), rgb(0xffcf54), rgb(0xff7587))
     }
 }
 

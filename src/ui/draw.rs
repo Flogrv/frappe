@@ -14,17 +14,17 @@ pub fn font(size: f32) -> FontId {
     FontId::monospace(size)
 }
 
-/// Corners match the windows; small pieces never round more than 4.
+/// Corners match the windows; small pieces never round more than 8.
 #[derive(Clone, Copy)]
 pub struct Corners(pub f32);
 
 impl Corners {
     pub fn panel(self) -> CornerRadius {
-        CornerRadius::same(self.0.min(24.0) as u8)
+        CornerRadius::same(self.0.clamp(15.0, 24.0) as u8)
     }
 
     pub fn small(self) -> CornerRadius {
-        CornerRadius::same(self.0.min(4.0) as u8)
+        CornerRadius::same(self.0.clamp(5.0, 8.0) as u8)
     }
 }
 
@@ -58,6 +58,7 @@ pub fn centered(screen: Rect, size: Vec2) -> Rect {
 /// press whatever was clicked last.
 pub fn hit(ui: &Ui, rect: Rect, id: impl std::hash::Hash + std::fmt::Debug) -> Response {
     ui.interact(rect, Id::unique(id), Sense::CLICK)
+        .on_hover_cursor(eframe::egui::CursorIcon::PointingHand)
 }
 
 /// Words in a row that work as buttons.
@@ -96,7 +97,9 @@ impl Links<'_> {
 }
 
 pub fn tooltip(ui: &Ui, at: Pos2, label: &str, colors: &Palette, corners: Corners) {
-    let painter = ui.painter();
+    let painter = ui
+        .ctx()
+        .layer_painter(eframe::egui::LayerId::new(eframe::egui::Order::Tooltip, Id::unique("tip")));
     let galley = painter.layout_no_wrap(label.to_string(), font(12.0), colors.fg);
     let size = galley.size() + vec2(20.0, 14.0);
     let screen = ui.max_rect().shrink(8.0);
@@ -119,7 +122,7 @@ pub fn tooltip(ui: &Ui, at: Pos2, label: &str, colors: &Palette, corners: Corner
 
 /// A panel that floats above the screen.
 pub fn panel(painter: &Painter, rect: Rect, colors: &Palette, corners: Corners) {
-    let edge = Stroke::new(1.0, mix(colors.bg, colors.sub, 0.5));
+    let edge = Stroke::new(1.0, mix(colors.bg, colors.sub, 0.32));
     let fill = mix(colors.bg, colors.fg, 0.04);
     painter.rect(rect, corners.panel(), fill, edge, StrokeKind::Inside);
 }

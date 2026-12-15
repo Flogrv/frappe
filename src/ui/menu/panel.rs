@@ -2,15 +2,18 @@
 
 use eframe::egui::{self, Align2, Id, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
-use super::{Command, Item, Menu, Page};
+use super::{Command, GROUPS, Group, Item, Menu, Page};
 use crate::app::App;
 use crate::system::i18n::tr;
 use crate::ui::draw::{self, centered, text};
+use crate::ui::icon::Icon;
 use crate::ui::theme::{Palette, mix};
 
 const ROW: f32 = 36.0;
 /// The search line.
-const HEAD: f32 = 54.0;
+fn head(page: Page) -> f32 {
+    if page == Page::Root { 98.0 } else { 56.0 }
+}
 
 /// What the pointer did to the items this frame.
 #[derive(Default)]
@@ -26,25 +29,80 @@ impl App {
         let outside = self.draw_veil(ui, menu.page);
         let rows = items.len().clamp(1, rows_that_fit(ui.max_rect()));
         let rect = panel_rect(ui.max_rect(), menu.page, rows);
-        draw::panel(ui.painter(), rect, &self.colors, self.corners);
-        self.draw_query(ui.painter(), rect.min + vec2(22.0, 28.0), menu);
-        if items.is_empty() {
-            self.draw_no_match(ui.painter(), rect.min + vec2(22.0, HEAD - 2.0 + ROW / 2.0));
-        }
-
+        let group = self.menu_header(ui, rect, menu, items.is_empty());
+        let head = head(menu.page);
         let top = menu.top.min(items.len().saturating_sub(rows));
         let top = top.clamp((menu.at + 1).saturating_sub(rows), menu.at);
         let mut pointed = Pointed { moved: scrolled(ui, menu.at, items.len()), chosen: None };
         for (i, item) in items.iter().enumerate().skip(top).take(rows) {
-            let corner = rect.min + vec2(8.0, HEAD + (i - top) as f32 * ROW);
+            let corner = rect.min + vec2(8.0, head + (i - top) as f32 * ROW);
             let row = Rect::from_min_size(corner, vec2(rect.width() - 16.0, ROW));
             self.point_at(ui, row, i, item, &mut pointed);
             self.draw_item(ui, row, item, i == menu.at);
         }
+        self.scroll_indicator(ui, rect, head, (top, rows, items.len()));
         if let Some(menu) = &mut self.menu {
             menu.top = top;
+            if let Some(group) = group {
+                menu.select_group(group);
+                return;
+            }
         }
         self.follow_pointer(ui.ctx(), pointed, outside && !pointer_in(ui, rect));
+    }
+
+    fn menu_header(&self, ui: &Ui, rect: Rect, menu: &Menu, empty: bool) -> Option<Group> {
+        let c = &self.colors;
+        let p = ui.painter();
+        draw::panel(p, rect, c, self.corners);
+        Icon::Search.draw(p, rect.min + vec2(27.0, 28.0), c.accent);
+        let clip = rect.shrink2(vec2(16.0, 0.0));
+        self.draw_query(&p.with_clip_rect(clip), rect.min + vec2(52.0, 28.0), menu);
+        if empty {
+            self.draw_no_match(p, rect.min + vec2(22.0, head(menu.page) + ROW / 2.0));
+        }
+        self.menu_groups(ui, rect, menu)
+    }
+
+    fn menu_groups(&self, ui: &Ui, rect: Rect, menu: &Menu) -> Option<Group> {
+        let c = &self.colors;
+        let p = ui.painter();
+        if menu.page != Page::Root {
+            return None;
+        }
+        let width = (rect.width() - 24.0) / GROUPS.len() as f32;
+        for (i, (group, label)) in GROUPS.into_iter().enumerate() {
+            let min = rect.min + vec2(12.0 + i as f32 * width, 53.0);
+            let area = Rect::from_min_size(min, vec2(width - 2.0, 33.0));
+            let hit = draw::hit(ui, area, ("group", i));
+            let active = group == menu.group && menu.query.is_empty();
+            if active || hit.hovered() {
+                let fill = mix(c.panel, c.accent, if active { 0.14 } else { 0.05 });
+                p.rect_filled(area, 8.0, fill);
+            }
+            let ink = if active { c.accent } else { c.sub };
+            text(p, area.center(), Align2::CENTER_CENTER, tr(label), 13.0, ink);
+            if hit.clicked() {
+                return Some(group);
+            }
+        }
+        None
+    }
+
+    fn scroll_indicator(
+        &self,
+        ui: &Ui,
+        rect: Rect,
+        head: f32,
+        (top, rows, total): (usize, usize, usize),
+    ) {
+        if total <= rows {
+            return;
+        }
+        let step = ROW * rows as f32 / total as f32;
+        let at = rect.right_top() + vec2(-7.0, head + step * top as f32);
+        let bar = Rect::from_min_size(at, vec2(3.0, step * rows as f32));
+        ui.painter().rect_filled(bar, 2.0, self.colors.sub.gamma_multiply(0.65));
     }
 
     /// Dims the screen behind. Returns whether it was clicked.
@@ -90,7 +148,7 @@ impl App {
     fn draw_item(&self, ui: &Ui, row: Rect, item: &Item, on: bool) {
         let (painter, colors) = (ui.painter(), &self.colors);
         if on {
-            let fill = mix(colors.bg, colors.fg, 0.11);
+            let fill = mix(colors.panel, colors.fg, 0.07);
             painter.rect_filled(row, self.corners.small(), fill);
         }
         let mut at = row.left_center() + vec2(14.0, 0.0);
@@ -102,7 +160,15 @@ impl App {
         text(painter, at, Align2::LEFT_CENTER, &item.label, 14.0, ink);
         let ink = if on { colors.accent } else { colors.sub };
         let right = row.right_center() - vec2(14.0, 0.0);
-        text(painter, right, Align2::RIGHT_CENTER, &item.value, 13.0, ink);
+        if matches!(item.command, Command::Toggle(_)) {
+            let enabled = item.value == tr("on");
+            let track = Rect::from_center_size(right - vec2(17.0, 0.0), vec2(34.0, 18.0));
+            painter.rect_filled(track, 9.0, if enabled { colors.accent } else { colors.sub });
+            let dot = track.center() + vec2(if enabled { 8.0 } else { -8.0 }, 0.0);
+            painter.circle_filled(dot, 6.0, colors.bg);
+        } else {
+            text(painter, right, Align2::RIGHT_CENTER, &item.value, 13.0, ink);
+        }
     }
 
     /// Three dots in the colors of a theme.
@@ -139,13 +205,13 @@ fn rows_that_fit(screen: Rect) -> usize {
 
 fn panel_rect(screen: Rect, page: Page, rows: usize) -> Rect {
     // The top stays put while a search makes the list shorter.
-    let tallest = HEAD + 8.0 + ROW * rows_that_fit(screen) as f32;
-    let mut rect = centered(screen, vec2(480.0, tallest));
+    let tallest = head(page) + 8.0 + ROW * rows_that_fit(screen) as f32;
+    let mut rect = centered(screen, vec2(526.0, tallest));
     if page == Page::Theme && screen.width() > 760.0 {
         rect = Rect::from_min_max(pos2(screen.right() - 344.0, rect.top()), rect.max);
         rect.max.x = screen.right() - 24.0;
     }
-    rect.with_max_y(rect.top() + HEAD + 8.0 + ROW * rows as f32)
+    rect.with_max_y(rect.top() + head(page) + 8.0 + ROW * rows as f32)
 }
 
 /// The item the mouse wheel leads to.
