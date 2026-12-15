@@ -76,15 +76,13 @@ Yours is missing? [Adding one](CONTRIBUTING.md) takes a text file and a line.
 
 ## Install
 
-For the latest changes shown above, build from source. The package below is the last tagged release.
-
 On Omarchy or any Arch Linux (x86_64), download the package, check it, then
 install it:
 
 ```sh
-curl -fLO https://github.com/Flogrv/frappe/releases/download/v1.0.1/frappe-1.0.1-1-x86_64.pkg.tar.zst
-echo "d2295d2f88b5c310621eb94d4f860871e2dfb71d81be702fc98a90d6bae896ea  frappe-1.0.1-1-x86_64.pkg.tar.zst" | sha256sum -c &&
-  sudo pacman -U frappe-1.0.1-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/Flogrv/frappe/releases/download/v1.1.0/frappe-1.1.0-1-x86_64.pkg.tar.zst
+echo "d75749e6d1fc53c6034520e524c28922c5f4620e10168a3bd103b8ed895995a1  frappe-1.1.0-1-x86_64.pkg.tar.zst" | sha256sum -c &&
+  sudo pacman -U frappe-1.1.0-1-x86_64.pkg.tar.zst
 ```
 
 Frappe is then in the app launcher.
@@ -98,8 +96,8 @@ ties it to that commit. Releases are immutable: neither the tag nor the files
 can change once published. To check it yourself with the GitHub CLI:
 
 ```sh
-gh attestation verify frappe-1.0.1-1-x86_64.pkg.tar.zst \
-  --repo Flogrv/frappe --source-ref refs/tags/v1.0.1
+gh attestation verify frappe-1.1.0-1-x86_64.pkg.tar.zst \
+  --repo Flogrv/frappe --source-ref refs/tags/v1.1.0
 ```
 
 </details>
